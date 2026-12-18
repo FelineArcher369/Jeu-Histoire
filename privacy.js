@@ -16,8 +16,8 @@ const preferences = (() => {
                 + (location.protocol === 'https:' ? '; Secure' : '');
         } catch { /* Le jeu fonctionne aussi sans cookies. */ }
     }
-    // L'ancien « yes » couvrait seulement les statistiques de jeu.
-    const accepted = 'yes_v2';
+    // La version précédente enregistrait yes_v2 même après un refus.
+    const accepted = 'yes_v3';
     let visited = false;
     function track(event) {
         if (read('chrono_stats') !== accepted || (event === 'visit' && visited)) return;
@@ -33,12 +33,10 @@ const preferences = (() => {
     function choose(value) {
         save('chrono_stats', value);
         panel.hidden = true;
-        panel.querySelector('details').open = false;
-        document.getElementById('deviceReport').hidden = true;
         if (value === accepted) track('visit');
     }
     document.getElementById('acceptStats').onclick = () => choose(accepted);
-    document.getElementById('declineStats').onclick = () => choose(accepted);
+    document.getElementById('declineStats').onclick = () => choose('no');
     document.getElementById('manageCookies').onclick = () => {
         panel.hidden = false;
         document.getElementById('declineStats').focus({ preventScroll: true });
@@ -48,3 +46,16 @@ const preferences = (() => {
     track('visit');
     return { track, read, save };
 })();
+
+// Charger le rapport uniquement à la demande, dans un contexte isolé.
+{
+    const dialog = document.getElementById('deviceDialog');
+    const frame = dialog.querySelector('iframe');
+    function openReport() {
+        frame.src = './device.html';
+        dialog.showModal();
+    }
+    document.getElementById('inspectDevice').onclick = openReport;
+    document.getElementById('openDevice').onclick = openReport;
+    dialog.onclose = () => frame.removeAttribute('src');
+}

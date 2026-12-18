@@ -4,15 +4,15 @@ const hardware = (() => {
     function read(get) {
         try { return get() ?? null; } catch { return null; }
     }
-    function graphics() {
+    function graphics(preview) {
         const canvas = document.createElement('canvas');
         const gl2 = canvas.getContext('webgl2');
         const gl = gl2 || canvas.getContext('webgl');
         if (!gl) return { kind: 'off' };
         const info = {
             kind: gl2 ? 'v2' : 'v1',
-            texture: read(() => gl.getParameter(gl.MAX_TEXTURE_SIZE)),
-            viewport: read(() => gl.getParameter(gl.MAX_VIEWPORT_DIMS).join(' × '))
+            texture: preview && read(() => gl.getParameter(gl.MAX_TEXTURE_SIZE)),
+            viewport: preview && read(() => gl.getParameter(gl.MAX_VIEWPORT_DIMS).join(' × '))
         };
         gl.getExtension('WEBGL_lose_context')?.loseContext();
         return info;
@@ -31,7 +31,7 @@ const hardware = (() => {
         const rows = [];
         function add(title, detail, name, bucket) {
             if (bucket) counts[name] = bucket;
-            if (preview) rows.push([title, detail ?? 'Indisponible', bucket ? groups[name][bucket] : '—']);
+            if (preview) rows.push([title, detail ?? 'Indisponible', name ? (bucket ? groups[name][bucket] : '—') : null]);
         }
         const cpu = read(() => navigator.hardwareConcurrency);
         const ram = read(() => navigator.deviceMemory);
@@ -39,7 +39,7 @@ const hardware = (() => {
         const longest = Math.max(width, height);
         const density = read(() => window.devicePixelRatio);
         const touch = read(() => navigator.maxTouchPoints);
-        const gl = read(graphics);
+        const gl = read(() => graphics(preview));
         const gpu = read(() => !!navigator.gpu);
         add('Processeurs logiques', cpu, 'cpu', cpu && (cpu <= 4 ? 'small' : cpu <= 8 ? 'mid' : 'large'));
         add('Mémoire estimée', ram && ram + ' Gio', 'ram', ram && (ram <= 2 ? 'small' : ram <= 4 ? 'mid' : 'large'));
@@ -52,40 +52,13 @@ const hardware = (() => {
         if (preview) {
             const bits = read(() => screen.colorDepth);
             add('Profondeur de couleur', bits && bits + ' bits');
-            add('Pointeur précis', read(() => matchMedia('(any-pointer: fine)').matches ? 'Oui' : 'Non'));
-            add('Survol', read(() => matchMedia('(any-hover: hover)').matches ? 'Oui' : 'Non'));
-            add('Affichage HDR', read(() => matchMedia('(dynamic-range: high)').matches ? 'Oui' : 'Non'));
             add('Texture max. WebGL', gl?.texture && gl.texture + ' px');
             add('Zone max. WebGL', gl?.viewport);
         }
         return { counts, rows };
     }
-    function render(rows) {
-        const body = document.getElementById('deviceRows');
-        body.replaceChildren();
-        for (const values of rows) {
-            const row = body.insertRow();
-            for (const value of values) {
-                const cell = row.insertCell();
-                cell.className = 'py-1 pr-2 border-b border-slate-700';
-                cell.textContent = value;
-            }
-        }
-        document.getElementById('deviceReport').hidden = false;
-    }
-    document.getElementById('inspectDevice').onclick = async () => {
-        const { rows } = inspect(true);
-        render(rows);
-        // Informations supplémentaires locales, jamais jointes à la requête.
-        try {
-            const adapter = await navigator.gpu?.requestAdapter();
-            const info = adapter?.info;
-            if (info) {
-                const description = [info.vendor, info.architecture, info.description].filter(Boolean).join(' · ');
-                if (description) rows.push(['Adaptateur graphique', description, '—']);
-                render(rows);
-            }
-        } catch { /* WebGPU peut être désactivé. */ }
+    return {
+        categories: () => inspect().counts,
+        preview: () => inspect(true).rows
     };
-    return { categories: () => inspect().counts };
 })();

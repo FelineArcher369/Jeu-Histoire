@@ -116,19 +116,7 @@
                     Si vous acceptez, nous comptons les visites et les parties par mode. Nous comptons aussi, par catégorie,
                     les processeurs logiques, la mémoire, l’écran, le tactile et les capacités graphiques.
                     Cloudflare conserve les totaux quotidiens pendant 30 jours. Vous pouvez jouer sans accepter.</p>
-                <details class="text-xs text-slate-300 mt-1">
-                    <summary class="cursor-pointer text-indigo-200">Voir les catégories et les données de cet appareil</summary>
-                    <p class="mt-2">Le navigateur indique des valeurs parfois approximatives. Seules les catégories de la colonne de droite
-                        sont envoyées avec la visite si vous acceptez. Aucune fiche individuelle n’est enregistrée.</p>
-                    <button type="button" id="inspectDevice" class="my-2 font-bold text-indigo-200 underline underline-offset-4">Afficher les valeurs locales</button>
-                    <div id="deviceReport" hidden>
-                        <table class="w-full text-left text-xs">
-                            <thead><tr><th>Mesure</th><th>Sur cet appareil</th><th>Catégorie</th></tr></thead>
-                            <tbody id="deviceRows"></tbody>
-                        </table>
-                        <p class="mt-2">Un tiret indique qu’aucune catégorie n’est transmise pour cette ligne.</p>
-                    </div>
-                </details>
+                <button type="button" id="inspectDevice" class="mt-2 text-xs font-bold text-indigo-200 underline underline-offset-4">Voir les données de cet appareil et les catégories partagées</button>
             </div>
             <div class="flex gap-2">
                 <button id="declineStats" class="rounded-xl px-4 py-2 text-sm font-bold border border-indigo-400/50 bg-slate-800 hover:bg-indigo-700">Refuser</button>
@@ -429,9 +417,18 @@
         </section>
 
     </main>
-    <footer class="text-center py-4">
+    <footer class="flex flex-wrap justify-center gap-5 py-4">
+        <button type="button" id="openDevice" class="text-xs text-slate-300 underline underline-offset-4">Mon appareil</button>
         <button id="manageCookies" class="text-xs text-slate-300 underline underline-offset-4">Gérer les cookies</button>
     </footer>
+
+    <dialog id="deviceDialog" aria-labelledby="deviceTitle" class="m-auto w-[min(94vw,48rem)] rounded-2xl bg-slate-900 text-slate-100 border border-slate-700 shadow-2xl backdrop:bg-slate-950/80">
+        <header class="flex items-center justify-between px-4 py-3 border-b border-slate-700">
+            <h2 id="deviceTitle" class="font-extrabold">Mon appareil</h2>
+            <form method="dialog"><button class="rounded-lg bg-slate-700 px-3 py-1.5 text-sm font-semibold" autofocus>Fermer</button></form>
+        </header>
+        <iframe title="Détails locaux de cet appareil" class="block w-full h-[72dvh]" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    </dialog>
 
     <!-- Modale de confirmation (sans alert/confirm natifs) -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -446,8 +443,8 @@
     </div>
 
     <script src="./quiz.js"></script>
-    <script src="./hardware.js"></script>
-    <script src="./privacy.js"></script>
+    <script src="./hardware.js?v=3"></script>
+    <script src="./privacy.js?v=3"></script>
     <script>
         // ============================================================
         // EFFETS SONORES (Web Audio API - aucun fichier externe)

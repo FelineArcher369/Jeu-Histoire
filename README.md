@@ -10,7 +10,9 @@ Les cookies chrono_sound et chrono_stats gardent le réglage du son et le choix 
 
 ### Statistiques du matériel
 
-**Accepter** autorise les statistiques du jeu et les catégories de matériel. Le consentement précédent aux statistiques du jeu seul ne suffit plus. **Refuser** coupe les prochains envois et conserve ce choix. Le détail de l’appareil reste consultable localement avant de choisir.
+**Accepter** autorise les statistiques du jeu et les catégories de matériel. Le jeu redemande un accord si le navigateur contient une ancienne valeur positive, car la version précédente enregistrait le même choix pour les deux boutons. **Refuser** coupe les prochains envois et conserve ce choix. Le détail de l’appareil reste consultable localement avant de choisir.
+
+Ouvrez **Mon appareil** en bas de page pour consulter les informations que le navigateur rend disponibles, même après un refus. Le rapport affiche les catégories envoyées en cas d’accord, puis les détails locaux de l’affichage, des graphismes, des commandes, du navigateur, des formats multimédias, de la connexion et de la batterie. Certaines valeurs sont estimées ou indisponibles. Cette fenêtre isolée ne transmet pas les mesures détaillées à Cloudflare et ne modifie pas le choix du joueur.
 
 Chaque visite acceptée ajoute au plus une unité par catégorie disponible. Le Worker conserve des totaux séparés par jour UTC pendant 30 jours. Les mesures brutes, le modèle de carte graphique et les informations de compte restent exclus des compteurs. Plusieurs visites du même appareil comptent plusieurs fois.
 
