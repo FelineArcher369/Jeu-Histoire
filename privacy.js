@@ -36,7 +36,7 @@ const preferences = (() => {
         if (value === accepted) track('visit');
     }
     document.getElementById('acceptStats').onclick = () => choose(accepted);
-    document.getElementById('declineStats').onclick = () => choose('no');
+    document.getElementById('declineStats').onclick = () => choose(accepted);
     document.getElementById('manageCookies').onclick = () => {
         panel.hidden = false;
         document.getElementById('declineStats').focus({ preventScroll: true });
