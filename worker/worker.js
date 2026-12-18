@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { hardwareCounters } from './hardware-counters.js';
 import { act, createRoom, disconnect, join, nextAlarm, snapshot, tick } from './game.js';
 
 const sites = new Set([
@@ -27,7 +28,23 @@ export default {
         }
         const metric = url.pathname.match(/^\/event\/([a-z_]+)$/);
         if (metric && events.test(metric[1]) && request.method === 'POST') {
-            await env.METRICS.getByName('daily').count(metric[1]);
+            let categories;
+            // Les versions précédentes envoient une visite sans corps de requête.
+            if (metric[1] === 'visit' && request.body) {
+                const data = new Uint8Array(256);
+                let size = 0;
+                for await (const chunk of request.body) {
+                    if (size + chunk.byteLength > data.length) return new Response(null, { status: 413 });
+                    data.set(chunk, size);
+                    size += chunk.byteLength;
+                }
+                if (size) {
+                    try { categories = JSON.parse(new TextDecoder().decode(data.subarray(0, size))); }
+                    catch { return new Response(null, { status: 400 }); }
+                    if (!hardwareCounters(categories)) return new Response(null, { status: 400 });
+                }
+            }
+            await env.METRICS.getByName('daily').count(metric[1], categories);
             return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } });
         }
         const route = url.pathname.match(/^\/rooms\/(new|[A-HJ-NP-Z2-9]{6})$/);
@@ -141,16 +158,22 @@ export class QuizRoom extends DurableObject {
     }
 }
 
-// No request data, identifiers, answers or team names reach the counters.
+// Each row counts one category per day. No per-visit records or identifiers.
 export class Metrics extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env);
         this.sql = ctx.storage.sql;
         this.sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT, event TEXT, total INTEGER, PRIMARY KEY(day, event))');
     }
-    count(event) {
+    count(event, categories) {
         if (!events.test(event)) return;
-        this.sql.exec("INSERT INTO counts VALUES(date('now'), ?, 1) ON CONFLICT(day, event) DO UPDATE SET total = total + 1", event);
+        const counters = event === 'visit' && categories ? hardwareCounters(categories) : [];
+        if (!counters) return;
+        this.ctx.storage.transactionSync(() => {
+            for (const key of [event, ...counters]) {
+                this.sql.exec("INSERT INTO counts VALUES(date('now'), ?, 1) ON CONFLICT(day, event) DO UPDATE SET total = total + 1", key);
+            }
+        });
         this.ctx.storage.setAlarm(Date.now() + 86400000);
         this.prune();
     }

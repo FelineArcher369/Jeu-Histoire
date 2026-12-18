@@ -112,9 +112,23 @@
         <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
             <div class="flex-1 min-w-[230px]">
                 <h2 id="cookieTitle" class="text-sm font-bold text-indigo-200">Cookies et statistiques</h2>
-                <p class="text-xs text-slate-300 leading-relaxed">Deux cookies mémorisent votre choix et le son pendant 6 mois.
-                    Avec votre accord, nous comptons aussi les visites et les parties lancées et terminées par mode.
-                    Ces totaux restent 30 jours sur Cloudflare, sans nom, réponse ni identifiant de suivi.</p>
+                <p class="text-xs text-slate-300 leading-relaxed">Deux cookies mémorisent votre choix et le son pendant 180 jours.
+                    Si vous acceptez, nous comptons les visites et les parties par mode. Nous comptons aussi, par catégorie,
+                    les processeurs logiques, la mémoire, l’écran, le tactile et les capacités graphiques.
+                    Cloudflare conserve les totaux quotidiens pendant 30 jours. Vous pouvez jouer sans accepter.</p>
+                <details class="text-xs text-slate-300 mt-1">
+                    <summary class="cursor-pointer text-indigo-200">Voir les catégories et les données de cet appareil</summary>
+                    <p class="mt-2">Le navigateur indique des valeurs parfois approximatives. Seules les catégories de la colonne de droite
+                        sont envoyées avec la visite si vous acceptez. Aucune fiche individuelle n’est enregistrée.</p>
+                    <button type="button" id="inspectDevice" class="my-2 font-bold text-indigo-200 underline underline-offset-4">Afficher les valeurs locales</button>
+                    <div id="deviceReport" hidden>
+                        <table class="w-full text-left text-xs">
+                            <thead><tr><th>Mesure</th><th>Sur cet appareil</th><th>Catégorie</th></tr></thead>
+                            <tbody id="deviceRows"></tbody>
+                        </table>
+                        <p class="mt-2">Un tiret indique qu’aucune catégorie n’est transmise pour cette ligne.</p>
+                    </div>
+                </details>
             </div>
             <div class="flex gap-2">
                 <button id="declineStats" class="rounded-xl px-4 py-2 text-sm font-bold border border-indigo-400/50 bg-slate-800 hover:bg-indigo-700">Refuser</button>
@@ -432,6 +446,7 @@
     </div>
 
     <script src="./quiz.js"></script>
+    <script src="./hardware.js"></script>
     <script src="./privacy.js"></script>
     <script>
         // ============================================================

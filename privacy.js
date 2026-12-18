@@ -16,27 +16,35 @@ const preferences = (() => {
                 + (location.protocol === 'https:' ? '; Secure' : '');
         } catch { /* Le jeu fonctionne aussi sans cookies. */ }
     }
+    // L'ancien « yes » couvrait seulement les statistiques de jeu.
+    const accepted = 'yes_v2';
     let visited = false;
     function track(event) {
-        if (read('chrono_stats') !== 'yes' || (event === 'visit' && visited)) return;
-        if (event === 'visit') visited = true;
+        if (read('chrono_stats') !== accepted || (event === 'visit' && visited)) return;
+        let body;
+        if (event === 'visit') {
+            visited = true;
+            try { body = JSON.stringify(hardware.categories()); } catch { /* Compter la visite seule. */ }
+        }
         fetch(backend + '/event/' + event, {
-            method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true
+            method: 'POST', body, credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true
         }).catch(() => {}); // Une panne des statistiques ne bloque jamais le jeu.
     }
     function choose(value) {
         save('chrono_stats', value);
         panel.hidden = true;
-        if (value === 'yes') track('visit');
+        panel.querySelector('details').open = false;
+        document.getElementById('deviceReport').hidden = true;
+        if (value === accepted) track('visit');
     }
-    document.getElementById('acceptStats').onclick = () => choose('yes');
+    document.getElementById('acceptStats').onclick = () => choose(accepted);
     document.getElementById('declineStats').onclick = () => choose('no');
     document.getElementById('manageCookies').onclick = () => {
         panel.hidden = false;
         document.getElementById('declineStats').focus({ preventScroll: true });
         window.scrollTo(0, 0);
     };
-    panel.hidden = ['yes', 'no'].includes(read('chrono_stats'));
+    panel.hidden = [accepted, 'no'].includes(read('chrono_stats'));
     track('visit');
     return { track, read, save };
 })();
