@@ -47,6 +47,7 @@ const preferences = (() => {
         reviewing = false;
         requests.abort();
         save('chrono_stats', 'no');
+        window.dispatchEvent(new Event('chrono:decline'));
         panel.hidden = true;
         if (dialog.open) dialog.close();
     }
@@ -67,7 +68,7 @@ const preferences = (() => {
     // Seul le rapport isolé ouvert pour choisir peut confirmer un envoi.
     window.addEventListener('message', event => {
         if (!reviewing || !dialog.open || event.source !== frame.contentWindow || event.origin !== 'null') return;
-        if (event.data?.type === 'accept') return decline();
+        if (event.data?.type === 'decline') return decline();
         if (event.data?.type !== 'accept' || !deviceCounters(event.data.categories)) return;
         reviewing = false;
         dialog.close();

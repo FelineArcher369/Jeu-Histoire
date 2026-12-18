@@ -1,4 +1,5 @@
 import '../quiz.js';
+import { record, setHistory } from './history.js';
 
 const { shuffle, team, themeStats, recordAnswer } = globalThis.Quiz;
 const bank = globalThis.QUESTION_BANK;
@@ -18,6 +19,7 @@ export function join(room, key, name, now) {
     let player = room.players.find(p => p.key === key);
     if (player) {
         if (player.left) return 'Votre équipe a quitté la partie.';
+        record(room, player, 'reconnect', now);
         player.offlineUntil = null;
         resume(room, now);
         return;
@@ -52,6 +54,7 @@ function resume(room, now) {
 export function disconnect(room, key, now, leave = false) {
     const p = room.players.find(p => p.key === key);
     if (!p || p.left || room.phase === 'finished') return;
+    record(room, p, leave ? (p.offlineUntil ? 'timeout' : 'leave') : 'disconnect', now);
     if (!leave) {
         p.offlineUntil = now + RECONNECT_MS;
         if (room.phase === 'play') room.pausedAt ??= now;
@@ -94,6 +97,8 @@ function deal(room, now) {
 
 function finish(room, now, reason = '') {
     room.phase = 'finished';
+    room.endedAt = now;
+    if (room.matchId && room.players.some(p => p.history)) room.archiveAt = now + 100;
     room.reason = reason;
     room.pausedAt = room.advanceAt = null;
     room.expires = now + 120_000;
@@ -102,9 +107,12 @@ function finish(room, now, reason = '') {
 
 // The server checks every action against the current turn and question number.
 export function act(room, index, msg, now) {
+    if (msg.type === 'history') return setHistory(room, room.players[index], msg.enabled);
     if (msg.type === 'start' && index === room.host && room.phase === 'lobby') {
         if (room.players.length < 2 || room.players.some(p => p.offlineUntil)) return false;
         room.phase = 'play';
+        room.matchId = crypto.randomUUID();
+        room.startedAt = now;
         room.expires = now + room.duration * 1000;
         deal(room, now);
         return true;
@@ -124,14 +132,19 @@ export function act(room, index, msg, now) {
     const player = room.players[index];
     const q = bank[room.question];
     if (msg.type === 'skip' && player.jokerSkip) {
+        record(room, player, 'skip', now);
         player.jokerSkip = false;
         deal(room, now);
     } else if (msg.type === 'half' && player.joker5050) {
+        record(room, player, 'half', now);
         player.joker5050 = false;
         room.removed = shuffle([0, 1, 2, 3].filter(i => room.order[i] !== q.correct)).slice(0, 2);
     } else if (msg.type === 'answer' && [0, 1, 2, 3].includes(msg.option) && !room.removed.includes(msg.option)) {
         const result = recordAnswer(room, q, room.order[msg.option] === q.correct, now - room.questionStartTime);
         room.answer = { option: msg.option, ...result };
+        record(room, player, 'answer', now, {
+            choice: q.options[room.order[msg.option]], correct: room.order[msg.option] === q.correct
+        });
         if (room.autoAdvance) room.advanceAt = now + 2600;
         // Bound stored review text even if players rush through repeated decks.
         if (room.errors.length > 100) room.errors.shift();
@@ -161,8 +174,9 @@ export function tick(room, now) {
 }
 
 export function snapshot(room, me, now) {
-    const { deck, errors, questionStartTime, ...view } = room;
-    view.players = room.players.map(({ key, ...publicInfo }) => publicInfo);
+    const { deck, errors, questionStartTime, matchId, archiveAt, ...view } = room;
+    view.sharingHistory = !!room.players[me]?.history;
+    view.players = room.players.map(({ key, history, ...publicInfo }) => publicInfo);
     if (room.phase === 'finished') view.errors = errors;
     return { ...view, remaining: Math.max(0, room.expires - (room.pausedAt || now)), me };
 }

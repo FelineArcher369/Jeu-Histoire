@@ -22,14 +22,14 @@ function load(cookie) {
         }
     };
     const preferences = runInNewContext(source + '\npreferences', {
-        document, window, AbortController, location: new URL('https://example.test/'),
+        document, window, AbortController, Event, location: new URL('https://example.test/'),
         deviceCounters: hardwareCounters,
         fetch: async url => { calls.push(url.split('/').pop()); }
     });
     function message(data, source = frame.contentWindow) {
         window.dispatchEvent(Object.assign(new Event('message'), { source, data, origin: 'null' }));
     }
-    return { document, calls, preferences, message,
+    return { document, calls, preferences, message, window,
         click: id => document.getElementById(id).dispatchEvent(new Event('click')) };
 }
 
@@ -74,4 +74,14 @@ test('review requires confirmation, withdrawal prevents subsequent events', () =
 test('stored consent counts a visit without resending the report', () => {
     const { calls } = load('yes_v4');
     assert.deepEqual(calls, ['visit']);
+});
+
+test('both refusal controls notify the live match', () => {
+    const { click, window, message } = load('yes_v4');
+    let withdrawn = 0;
+    window.addEventListener('chrono:decline', () => withdrawn++);
+    click('declineStats');
+    click('acceptStats');
+    message({ type: 'decline' });
+    assert.equal(withdrawn, 2);
 });

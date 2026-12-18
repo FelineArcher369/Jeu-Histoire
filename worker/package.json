@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8796",
     "deploy": "wrangler deploy",
-    "test": "node --test game.test.js hardware.test.js privacy.test.js",
+    "test": "node --test",
     "stats": "node stats.js"
   },
   "devDependencies": {

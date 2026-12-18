@@ -272,6 +272,15 @@
             </div>
             <p id="roomSettings" class="text-sm text-slate-300"></p>
             <ul id="roomTeams" class="space-y-2 text-left"></ul>
+            <label id="historyChoice" hidden class="flex items-start gap-3 text-left rounded-xl bg-slate-950/50 border border-slate-700 p-3">
+                <input id="shareHistory" type="checkbox" autocomplete="off" class="mt-1 h-4 w-4 shrink-0 accent-indigo-500">
+                <span class="text-xs text-slate-300 leading-relaxed">
+                    <strong class="block text-sm text-white">Partager le bilan de mon équipe pour cette partie</strong>
+                    Facultatif. L’administrateur du jeu pourra consulter pendant 7 jours le pseudo, le salon,
+                    les réponses, les temps, les scores, les jokers, les tentatives refusées et les reconnexions.
+                    Vous pouvez annuler avant la fin de la partie. Les données de l’appareil restent séparées.
+                </span>
+            </label>
             <p id="lobbyHint" role="status" class="text-sm text-indigo-200"></p>
             <button id="beginRoom" class="w-full rounded-2xl py-3 bg-indigo-600 hover:bg-indigo-500 font-bold disabled:opacity-40">Lancer la partie</button>
             <button id="leaveRoom" class="text-sm text-slate-300 hover:underline">Quitter le salon</button>
@@ -282,6 +291,10 @@
         <!-- ============================================== -->
         <section id="gameScreen" class="hidden w-full max-w-4xl mx-auto space-y-4">
             <p id="turnInfo" role="status" hidden class="rounded-xl bg-indigo-500/20 border border-indigo-400/30 py-2 px-3 text-center text-indigo-100 font-semibold text-sm"></p>
+            <div id="historyActive" hidden class="flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-xs text-slate-300">
+                <span>Partage du bilan activé pour votre équipe</span>
+                <button id="withdrawHistory" type="button" class="text-indigo-200 font-semibold underline underline-offset-4">Annuler le partage</button>
+            </div>
             <!-- Bandeau supérieur : Chrono, Tour / Score -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
                 <!-- Chrono global -->
@@ -444,7 +457,7 @@
 
     <script src="./quiz.js"></script>
     <script src="./device-counters.js?v=4"></script>
-    <script src="./privacy.js?v=4"></script>
+    <script src="./privacy.js?v=5"></script>
     <script>
         // ============================================================
         // EFFETS SONORES (Web Audio API - aucun fichier externe)
@@ -1050,6 +1063,6 @@
             document.getElementById('homeScreen').classList.remove('hidden');
         }
     </script>
-    <script src="./online.js"></script>
+    <script src="./online.js?v=5"></script>
 </body>
 </html>

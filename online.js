@@ -31,6 +31,23 @@ const online = (() => {
             socket.send(JSON.stringify({ type, option, turn: room?.totalAsked }));
         }
     }
+    function setHistory(enabled) {
+        if (!session || !room) return;
+        // Keep a withdrawal pending across a brief disconnect until the server confirms it.
+        if (!enabled) {
+            session.withdrawHistory = true;
+            remember();
+        }
+        if (socket?.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: 'history', enabled }));
+        }
+    }
+    el('shareHistory').onchange = event => {
+        if (event.isTrusted && room?.phase === 'lobby') setHistory(event.target.checked);
+        event.target.checked = !!room?.sharingHistory;
+    };
+    el('withdrawHistory').onclick = () => setHistory(false);
+    window.addEventListener('chrono:decline', () => setHistory(false));
     function leave() {
         clearInterval(timer);
         clearTimeout(retry);
@@ -41,6 +58,8 @@ const online = (() => {
         remember();
         busy(false);
         el('lobby').hidden = true;
+        el('historyChoice').hidden = el('historyActive').hidden = true;
+        el('shareHistory').checked = false;
         el('nextQuestionBtn').hidden = false;
         el('endGameHeaderBtn').textContent = 'Terminer';
         message('turnInfo');
@@ -67,6 +86,7 @@ const online = (() => {
         ws.onopen = () => {
             if (socket === ws) ws.send(JSON.stringify({
                 type: 'join', key: session.key, name: session.name, theme: state.theme,
+                withdrawHistory: session.withdrawHistory === true,
                 duration: state.duration, autoAdvance: el('autoAdvanceToggle').checked
             }));
         };
@@ -76,6 +96,10 @@ const online = (() => {
             message('networkMessage');
             const previous = room;
             room = JSON.parse(event.data);
+            if (!room.sharingHistory) delete session.withdrawHistory;
+            el('historyChoice').hidden = room.phase !== 'lobby' || typeof room.sharingHistory !== 'boolean';
+            el('shareHistory').checked = !!room.sharingHistory;
+            el('historyActive').hidden = room.phase !== 'play' || !room.sharingHistory;
             session.code = room.code;
             session.lastSeen = Date.now();
             delete session.lostAt;

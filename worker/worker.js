@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { MatchStore, matchReport, record } from './history.js';
 import { hardwareCounters } from './hardware-counters.js';
 import { act, createRoom, disconnect, join, nextAlarm, snapshot, tick } from './game.js';
 
@@ -16,12 +17,19 @@ export default {
         const origin = request.headers.get('Origin');
         const local = ['localhost','127.0.0.1'].includes(url.hostname);
         if (url.pathname === '/health') return Response.json({ ok: true });
-        if (url.pathname === '/stats' && request.method === 'GET') {
+        const matches = url.pathname === '/stats/matches';
+        if ((url.pathname === '/stats' || matches) && request.method === 'GET') {
             if (!env.STATS_KEY || request.headers.get('Authorization') !== 'Bearer ' + env.STATS_KEY) {
                 return new Response('Unauthorized', { status: 401 });
             }
-            const totals = await env.METRICS.getByName('daily').read();
-            return Response.json(totals, { headers: { 'Cache-Control': 'no-store' } });
+            const metrics = env.METRICS.getByName('daily');
+            const room = url.searchParams.get('room');
+            const match = url.searchParams.get('match');
+            if (matches && ((room !== null && !/^[A-HJ-NP-Z2-9]{6}$/.test(room))
+                || (match !== null && !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(match))
+                || (room && match))) return new Response('Invalid filter', { status: 400 });
+            const data = matches ? await metrics.matches({ room, match }) : await metrics.read();
+            return Response.json(data, { headers: { 'Cache-Control': 'no-store' } });
         }
         if (!sites.has(origin) && !(local && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin))) {
             return new Response('Forbidden', { status: 403 });
@@ -99,6 +107,9 @@ export class QuizRoom extends DurableObject {
             if (!this.room) return socket.close(4001, 'Salon expiré.');
             const error = join(this.room, msg.key, msg.name, now);
             if (error) return socket.close(4001, error);
+            if (msg.withdrawHistory === true && this.room.phase !== 'finished') {
+                delete this.room.players.find(p => p.key === msg.key).history;
+            }
             for (const other of this.ctx.getWebSockets()) {
                 if (other !== socket && other.deserializeAttachment()?.key === msg.key) {
                     other.serializeAttachment(null);
@@ -114,6 +125,12 @@ export class QuizRoom extends DurableObject {
                 socket.close(1000, 'Départ');
                 disconnect(this.room, session.key, now, true);
             } else if (!act(this.room, i, msg, now)) {
+                const player = this.room.players[i];
+                if (msg.type === 'answer' && player.history && this.room.phase === 'play') {
+                    // Never record the raw payload of an invalid request.
+                    record(this.room, player, 'rejected', now);
+                    this.ctx.storage.put('room', this.room);
+                }
                 return;
             }
         }
@@ -133,9 +150,28 @@ export class QuizRoom extends DurableObject {
 
     webSocketError(socket) { this.webSocketClose(socket); }
 
-    alarm() {
+    async alarm() {
         const now = Date.now();
-        if (this.room) tick(this.room, now);
+        const room = this.room;
+        if (room?.archiveAt && room.archiveAt <= now && now < room.expires) {
+            // Archive only after play ends, outside the critical path of a turn.
+            const report = matchReport(room);
+            if (report) {
+                try {
+                    await this.env.METRICS.getByName('daily').storeMatch(report);
+                } catch {
+                    // Reuse the same match ID on retry. Never postpone room cleanup.
+                    this.ctx.storage.setAlarm(Math.min(room.expires, Date.now() + 10000));
+                    return;
+                }
+            }
+            delete room.archiveAt;
+            for (const player of room.players) delete player.history;
+            this.ctx.storage.put('room', room);
+            this.ctx.storage.setAlarm(room.expires);
+            return;
+        }
+        if (room) tick(room, now);
         this.save(now);
     }
 
@@ -148,7 +184,7 @@ export class QuizRoom extends DurableObject {
             return;
         }
         this.ctx.storage.put('room', this.room);
-        this.ctx.storage.setAlarm(nextAlarm(this.room));
+        this.ctx.storage.setAlarm(this.room.archiveAt ?? nextAlarm(this.room));
         for (const ws of this.ctx.getWebSockets()) {
             const key = ws.deserializeAttachment()?.key;
             const me = this.room.players.findIndex(p => p.key === key);
@@ -157,11 +193,12 @@ export class QuizRoom extends DurableObject {
     }
 }
 
-// Each row counts one category per day. No per-visit records or identifiers.
+// Device counters and match history use separate tables with no shared identifier.
 export class Metrics extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env);
         this.sql = ctx.storage.sql;
+        this.history = new MatchStore(ctx.storage);
         this.sql.exec('CREATE TABLE IF NOT EXISTS counts (day TEXT, event TEXT, total INTEGER, PRIMARY KEY(day, event))');
     }
     count(event, categories) {
@@ -173,13 +210,27 @@ export class Metrics extends DurableObject {
                 this.sql.exec("INSERT INTO counts VALUES(date('now'), ?, 1) ON CONFLICT(day, event) DO UPDATE SET total = total + 1", key);
             }
         });
-        this.ctx.storage.setAlarm(Date.now() + 86400000);
-        this.prune();
+        this.cleanup();
     }
-    prune() { this.sql.exec("DELETE FROM counts WHERE day < date('now', '-29 days')"); }
-    alarm() {
+    storeMatch(report) {
+        this.history.write(report);
+        this.cleanup();
+    }
+    matches(filter) {
         this.prune();
-        if (this.sql.exec('SELECT 1 FROM counts LIMIT 1').toArray().length) this.ctx.storage.setAlarm(Date.now() + 86400000);
+        return this.history.read(filter);
+    }
+    prune() {
+        this.sql.exec("DELETE FROM counts WHERE day < date('now', '-29 days')");
+        this.history.prune(Date.now());
+    }
+    alarm() { this.cleanup(); }
+    cleanup() {
+        this.prune();
+        const next = this.history.nextExpiry();
+        if (next !== null || this.sql.exec('SELECT 1 FROM counts LIMIT 1').toArray().length) {
+            this.ctx.storage.setAlarm(Math.min(next ?? Infinity, Date.now() + 86400000));
+        }
     }
     read() {
         this.prune();
