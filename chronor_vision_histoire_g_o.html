@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChronoRévision : Histoire & Géo</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        night: '#0f172a',
+                        indigoGame: '#4f46e5',
+                        emeraldGame: '#10b981',
+                        coralGame: '#f43f5e',
+                        amberGame: '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Styles personnalisés pour les animations de jeu */
+        body {
+            background: radial-gradient(circle at top left, #1e1b4b, #0f172a 55%, #020617);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+        @keyframes pulse-fast {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-pulse-fast {
+            animation: pulse-fast 0.8s infinite ease-in-out;
+        }
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.35s ease-out forwards;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+        }
+        .option-btn {
+            transition: all 0.18s ease;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            border-color: #818cf8;
+            background-color: rgba(79, 70, 229, 0.22);
+        }
+        .option-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased flex flex-col min-h-screen">
+
+    <!-- Barre supérieure -->
+    <header class="w-full px-4 py-3 border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="confirmReturnHome()">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 text-lg">
+                    ⏱️
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">
+                        Chrono<span class="text-indigo-400">Révision</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-400 font-medium">Histoire & Géo • Première</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Bouton Son -->
+                <button id="soundToggleBtn" onclick="toggleSound()" title="Activer/Couper le son"
+                    class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition text-sm flex items-center gap-1.5">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden sm:inline text-xs font-semibold" id="soundLabel">Son ON</span>
+                </button>
+                <!-- Bouton Terminer (visible uniquement en jeu) -->
+                <button id="endGameHeaderBtn" onclick="endGame()"
+                    class="hidden px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition">
+                    Terminer
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteneur principal -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center">
+
+        <!-- ============================================== -->
+        <!-- 1. ÉCRAN D'ACCUEIL & CONFIGURATION             -->
+        <!-- ============================================== -->
+        <section id="homeScreen" class="animate-fade-in-up w-full max-w-3xl mx-auto">
+            <div class="text-center mb-6 sm:mb-8">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-bold uppercase tracking-wider mb-3">
+                    🎯 Jeu Quiz Contre la Montre
+                </span>
+                <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white mb-3">
+                    Prêt pour le <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-amber-400">ChronoRévision</span> ?
+                </h2>
+                <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto">
+                    Testez vos connaissances sur le cours de Première : <strong class="text-white">G1 Métropolisation</strong>, <strong class="text-white">H1 Révolution & Empire</strong> et <strong class="text-white">H2 Restauration & Révolutions</strong>.
+                </p>
+            </div>
+
+            <div class="glass-card rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6">
+                <!-- Choix du Mode -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">1. Mode de jeu</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" id="modeSoloBtn" onclick="setMode('solo')"
+                            class="mode-btn p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-600/25 text-left transition flex items-center gap-3">
+                            <span class="text-2xl">🧑‍🎓</span>
+                            <div>
+                                <div class="font-bold text-white text-sm sm:text-base">Individuel</div>
+                                <div class="text-xs text-slate-300">1 joueur • Score & série</div>
+                            </div>
+                        </button>
+                        <button type="button" id="modeTeamBtn" onclick="setMode('team')"
+                            class="mode-btn p-4 rounded-2xl border-2 border-slate-700 bg-slate-800/60 text-left transition flex items-center gap-3 hover:border-slate-500">
+                            <span class="text-2xl">👥</span>
+                            <div>
+                                <div class="font-bold text-white text-sm sm:text-base">En Équipe</div>
+                                <div class="text-xs text-slate-300">2 à 4 équipes • Tour par tour</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Configuration des équipes (affiché si mode équipe) -->
+                <div id="teamConfigBox" class="hidden bg-slate-900/60 border border-slate-700/80 rounded-2xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Nombre d'équipes</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="setTeamCount(2)" class="team-count-btn px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white" data-count="2">2</button>
+                            <button type="button" onclick="setTeamCount(3)" class="team-count-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700" data-count="3">3</button>
+                            <button type="button" onclick="setTeamCount(4)" class="team-count-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700" data-count="4">4</button>
+                        </div>
+                    </div>
+                    <div id="teamNamesInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Injecté dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- Choix du Thème -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">2. Thème à réviser</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" onclick="setTheme('all')" data-theme="all"
+                            class="theme-btn p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-600/25 text-left transition flex items-center justify-between">
+                            <div>
+                                <div class="font-bold text-white text-sm">🌐 Tout le cours</div>
+                                <div class="text-xs text-slate-300">H1 + H2 + G1 (36 questions)</div>
+                            </div>
+                        </button>
+                        <button type="button" onclick="setTheme('G1')" data-theme="G1"
+                            class="theme-btn p-3.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-left transition hover:border-slate-500">
+                            <div class="font-bold text-white text-sm">🏙️ G1 : La métropolisation</div>
+                            <div class="text-xs text-slate-400">12 questions</div>
+                        </button>
+                        <button type="button" onclick="setTheme('H1')" data-theme="H1"
+                            class="theme-btn p-3.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-left transition hover:border-slate-500">
+                            <div class="font-bold text-white text-sm">🇫🇷 H1 : Révolution & Empire</div>
+                            <div class="text-xs text-slate-400">12 questions</div>
+                        </button>
+                        <button type="button" onclick="setTheme('H2')" data-theme="H2"
+                            class="theme-btn p-3.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-left transition hover:border-slate-500">
+                            <div class="font-bold text-white text-sm">⚖️ H2 : Restauration & Révolutions</div>
+                            <div class="text-xs text-slate-400">12 questions</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Durée du chrono & options -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center pt-1">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">3. Durée du chrono</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="setDuration(300)" data-dur="300"
+                                class="dur-btn py-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-slate-300 font-bold text-sm hover:border-slate-500 transition">5 min</button>
+                            <button type="button" onclick="setDuration(600)" data-dur="600"
+                                class="dur-btn py-2.5 rounded-xl border-2 border-amber-500 bg-amber-500/20 text-amber-300 font-bold text-sm transition">10 min</button>
+                            <button type="button" onclick="setDuration(900)" data-dur="900"
+                                class="dur-btn py-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-slate-300 font-bold text-sm hover:border-slate-500 transition">15 min</button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/50 border border-slate-700/70 rounded-xl p-3 flex items-center justify-between">
+                        <div>
+                            <div class="text-sm font-bold text-white">Passage automatique</div>
+                            <div class="text-[11px] text-slate-400">Enchaîne 2,5s après la réponse</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="autoAdvanceToggle" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Bouton Lancer -->
+                <button type="button" onclick="startGame()"
+                    class="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-lg shadow-xl shadow-indigo-600/30 transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2">
+                    <span>🚀</span> Lancer la partie !
+                </button>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 2. ÉCRAN DE JEU                                -->
+        <!-- ============================================== -->
+        <section id="gameScreen" class="hidden w-full max-w-4xl mx-auto space-y-4">
+            <!-- Bandeau supérieur : Chrono, Tour / Score -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+                <!-- Chrono global -->
+                <div id="timerCard" class="glass-card rounded-2xl p-3.5 flex items-center justify-center gap-3 border-2 border-amber-500/40">
+                    <span class="text-2xl">⏱️</span>
+                    <div class="text-center">
+                        <div class="text-[10px] uppercase tracking-widest font-bold text-slate-400">Temps restant</div>
+                        <div id="timerDisplay" class="text-3xl font-black tracking-tight text-amber-400 tabular-nums">10:00</div>
+                    </div>
+                </div>
+
+                <!-- Joueur actif / Équipe active -->
+                <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between md:col-span-2 gap-3">
+                    <div class="flex items-center gap-3">
+                        <div id="activeAvatar" class="w-11 h-11 rounded-xl bg-indigo-600/30 border border-indigo-400/50 flex items-center justify-center text-xl font-bold">
+                            🧑‍🎓
+                        </div>
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider font-bold text-indigo-300" id="turnLabel">Score actuel</div>
+                            <div id="activePlayerName" class="text-lg font-extrabold text-white leading-tight">Joueur</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 text-right">
+                        <div id="comboBadge" class="hidden px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-black">
+                            🔥 x2
+                        </div>
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Points</div>
+                            <div id="activeScoreDisplay" class="text-2xl font-black text-emerald-400 tabular-nums">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tableau des scores en temps réel (mode équipe uniquement) -->
+            <div id="teamScoreboard" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <!-- Injecté dynamiquement -->
+            </div>
+
+            <!-- Carte de Question -->
+            <div class="glass-card rounded-3xl p-5 sm:p-7 shadow-2xl relative overflow-hidden">
+                <!-- En-tête de la question -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span id="questionThemeBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                            G1 • Métropolisation
+                        </span>
+                        <span id="questionCounter" class="text-xs font-semibold text-slate-400">
+                            Question 1
+                        </span>
+                    </div>
+                    <!-- Jokers -->
+                    <div class="flex items-center gap-2">
+                        <button id="joker5050Btn" onclick="useJoker5050()"
+                            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-600/30 border border-slate-600 hover:border-indigo-400 text-xs font-bold text-white transition disabled:opacity-35 disabled:cursor-not-allowed flex items-center gap-1">
+                            ✂️ 50/50
+                        </button>
+                        <button id="jokerSkipBtn" onclick="useJokerSkip()"
+                            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-600/30 border border-slate-600 hover:border-amber-400 text-xs font-bold text-white transition disabled:opacity-35 disabled:cursor-not-allowed flex items-center gap-1">
+                            ⏭️ Passer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Texte de la question -->
+                <h3 id="questionText" class="text-lg sm:text-2xl font-extrabold text-white leading-snug mb-6">
+                    Chargement de la question...
+                </h3>
+
+                <!-- Grille des réponses -->
+                <div id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                    <!-- Injecté dynamiquement -->
+                </div>
+
+                <!-- Zone de feedback & explication -->
+                <div id="feedbackBox" class="hidden rounded-2xl p-4 border transition-all animate-fade-in-up">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <div id="feedbackTitle" class="font-extrabold text-base flex items-center gap-2"></div>
+                            <p id="feedbackExplanation" class="text-sm text-slate-200 leading-relaxed"></p>
+                        </div>
+                        <button id="nextQuestionBtn" onclick="nextQuestion()"
+                            class="shrink-0 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-1.5">
+                            Question suivante <span>→</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 3. ÉCRAN DE FIN DE PARTIE                      -->
+        <!-- ============================================== -->
+        <section id="endScreen" class="hidden animate-fade-in-up w-full max-w-4xl mx-auto space-y-6">
+            <div class="text-center">
+                <div class="text-5xl mb-2">🏁</div>
+                <h2 class="text-3xl sm:text-4xl font-black text-white">Fin du Chrono !</h2>
+                <p id="endSubtitle" class="text-slate-300 mt-1">Voici le bilan de votre session de révision.</p>
+            </div>
+
+            <!-- Podium Équipe OU Résumé Solo -->
+            <div id="resultsSummaryCard" class="glass-card rounded-3xl p-6 shadow-2xl">
+                <!-- Injecté dynamiquement -->
+            </div>
+
+            <!-- Détail par thème (G1, H1, H2) -->
+            <div class="glass-card rounded-3xl p-6 shadow-xl">
+                <h3 class="text-base font-extrabold text-white mb-4 flex items-center gap-2">
+                    📊 Performance par chapitre
+                </h3>
+                <div id="themeBreakdownContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Injecté dynamiquement -->
+                </div>
+            </div>
+
+            <!-- Bilan des erreurs -->
+            <div id="errorsSection" class="glass-card rounded-3xl p-6 shadow-xl hidden">
+                <h3 class="text-base font-extrabold text-rose-300 mb-4 flex items-center gap-2">
+                    📝 À revoir en priorité (<span id="errorsCount">0</span>)
+                </h3>
+                <div id="errorsList" class="space-y-3 max-h-80 overflow-y-auto pr-1">
+                    <!-- Injecté dynamiquement -->
+                </div>
+            </div>
+
+            <!-- Bouton Rejouer -->
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+                <button onclick="resetToHome()"
+                    class="px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-base shadow-xl shadow-indigo-600/30 transition transform hover:-translate-y-0.5">
+                    🔄 Nouvelle partie
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modale de confirmation (sans alert/confirm natifs) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
+            <h4 class="text-lg font-extrabold text-white">Quitter la partie en cours ?</h4>
+            <p class="text-sm text-slate-300">Votre progression actuelle et le chronomètre seront perdus.</p>
+            <div class="flex gap-2.5 justify-center">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">Annuler</button>
+                <button onclick="forceReturnHome()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">Quitter</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // BANQUE DE 36 QUESTIONS (12 G1, 12 H1, 12 H2)
+        // ============================================================
+        const QUESTION_BANK = [
+            // --- G1 : LA MÉTROPOLISATION ---
+            {
+                id: 'g1_1', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Depuis quelle année la moitié de la population mondiale vit-elle en ville ?",
+                options: ["2007", "1995", "2018", "1982"],
+                correct: 0,
+                explanation: "Depuis 2007, plus de 50 % de la population mondiale vit en ville : c'est un cap majeur de la transition urbaine."
+            },
+            {
+                id: 'g1_2', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Comment appelle-t-on le passage d'une population majoritairement rurale à majoritairement urbaine ?",
+                options: ["La transition urbaine", "La périurbanisation", "La gentrification", "L'étalement urbain"],
+                correct: 0,
+                explanation: "La transition urbaine désigne le passage d'une majorité vivant à la campagne à une majorité vivant en ville."
+            },
+            {
+                id: 'g1_3', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Quelle est la définition de la « gentrification » ?",
+                options: [
+                    "Transformation de quartiers populaires proches du centre en quartiers réservés aux populations aisées",
+                    "Juxtaposition de quartiers riches et de quartiers pauvres",
+                    "Développement de bidonvilles à la périphérie des villes du Sud",
+                    "Concentration des sièges sociaux dans le quartier d'affaires"
+                ],
+                correct: 0,
+                explanation: "La gentrification correspond au fait que des quartiers proches du centre deviennent progressivement réservés aux plus riches."
+            },
+            {
+                id: 'g1_4', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Qu'est-ce que la « périurbanisation » ?",
+                options: [
+                    "L'étalement urbain dans les bourgs ruraux situés autour d'une ville",
+                    "La rénovation complète d'un centre historique",
+                    "La concentration des voies de circulation vers une métropole",
+                    "La perte d'habitants dans une ville désindustrialisée"
+                ],
+                correct: 0,
+                explanation: "La périurbanisation est l'étalement urbain qui atteint les bourgs ruraux situés autour d'une ville (comme autour d'Angers)."
+            },
+            {
+                id: 'g1_5', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Qu'est-ce que la « ségrégation socio-spatiale » ?",
+                options: [
+                    "La juxtaposition de quartiers riches et de quartiers pauvres",
+                    "La coopération entre deux métropoles voisines",
+                    "Le développement des mobilités douces en centre-ville",
+                    "La spécialisation d'une ville dans les fonctions culturelles"
+                ],
+                correct: 0,
+                explanation: "La ségrégation socio-spatiale traduit la fragmentation de la ville avec des quartiers riches et pauvres nettement séparés."
+            },
+            {
+                id: 'g1_6', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Dans le tableau comparatif, quel type de métropole représente New York (22 M d'hab., 1ère bourse mondiale, ONU) ?",
+                options: ["« Ville Globale »", "« Ville mondiale »", "Métropole régionale", "Métropole nationale"],
+                correct: 0,
+                explanation: "New York est classée « Ville Globale » grâce à ses fonctions de commandement à l'échelle planétaire (Wall Street, ONU, 3 aéroports)."
+            },
+            {
+                id: 'g1_7', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Quel type de métropole représente Angers (400 000 hab., dominée par Nantes) ?",
+                options: ["Métropole en devenir", "Métropole régionale", "Métropole nationale", "« Ville mondiale »"],
+                correct: 0,
+                explanation: "Angers est une métropole en devenir : faible connexion mondiale directe, domination nantaise, volonté de créer un quartier d'affaires près de la gare."
+            },
+            {
+                id: 'g1_8', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Quel type de métropole représente Rio de Janeiro (12 M d'hab., patrimoine architectural, carnaval/JO) ?",
+                options: ["« Ville mondiale »", "« Ville Globale »", "Métropole en devenir", "Métropole nationale"],
+                correct: 0,
+                explanation: "Rio est une « Ville mondiale » qui mise surtout sur son patrimoine, son influence culturelle et son attractivité touristique (carnaval, JO)."
+            },
+            {
+                id: 'g1_9', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Quelle métropole est citée comme exemple de ville en déclin économique à cause de la désindustrialisation ?",
+                options: ["Détroit", "Dubaï", "Mumbai", "Nairobi"],
+                correct: 0,
+                explanation: "Détroit illustre le déclin économique lié à la désindustrialisation et à la perte d'activités d'une ancienne métropole puissante."
+            },
+            {
+                id: 'g1_10', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Quelle ville est citée comme pénalisée par l'insuffisance de ses infrastructures (transport, énergie, communication) ?",
+                options: ["Kinshasa", "Tokyo", "Singapour", "Londres"],
+                correct: 0,
+                explanation: "Kinshasa est pénalisée par des réseaux de transport, d'énergie et de communication insuffisants qui freinent son intégration économique."
+            },
+            {
+                id: 'g1_11', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Qu'appelle-t-on l'« effet Bilbao » ?",
+                options: [
+                    "L'attractivité créée par un équipement culturel majeur comme le musée Guggenheim",
+                    "L'explosion démographique incontrôlée dans les bidonvilles",
+                    "La domination d'une capitale sur les villes secondaires voisines",
+                    "La concentration des aéroports internationaux dans une mégalopole"
+                ],
+                correct: 0,
+                explanation: "Les grands équipements culturels (musées, opéras, stades) renforcent l'image d'une métropole : c'est l'« effet Bilbao » avec le musée Guggenheim."
+            },
+            {
+                id: 'g1_12', theme: 'G1', themeLabel: 'G1 • Métropolisation',
+                question: "Quelles sont les trois grandes villes qui forment la triade des villes mondiales de premier rang ?",
+                options: ["Londres, New York et Tokyo", "Paris, Berlin et Rome", "New York, Shanghai et Dubaï", "Tokyo, Pékin et Séoul"],
+                correct: 0,
+                explanation: "Londres, New York et Tokyo forment la triade des villes mondiales de premier rang (« global cities »)."
+            },
+
+            // --- H1 : LA RÉVOLUTION ET L'EMPIRE (1789-1815) ---
+            {
+                id: 'h1_1', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quelle date correspond au Serment du Jeu de Paume ?",
+                options: ["20 juin 1789", "14 juillet 1789", "4 août 1789", "26 août 1789"],
+                correct: 0,
+                explanation: "Le 20 juin 1789, les députés du Tiers État se constituent en Assemblée nationale et jurent de donner une constitution à la France."
+            },
+            {
+                id: 'h1_2', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Que se passe-t-il dans la nuit du 4 août 1789 ?",
+                options: ["L'abolition des privilèges", "La prise de la Bastille", "L'adoption de la DDHC", "La fuite du roi à Varennes"],
+                correct: 0,
+                explanation: "Dans la nuit du 4 août 1789, la noblesse et le clergé renoncent à leurs privilèges : c'est la suppression des ordres."
+            },
+            {
+                id: 'h1_3', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quand la Déclaration des Droits de l'Homme et du Citoyen (DDHC) est-elle adoptée ?",
+                options: ["26 août 1789", "20 juin 1789", "14 juillet 1790", "22 septembre 1792"],
+                correct: 0,
+                explanation: "Adoptée le 26 août 1789 par l'Assemblée nationale, la DDHC affirme la liberté, l'égalité et la souveraineté nationale."
+            },
+            {
+                id: 'h1_4', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quelle femme politique révolutionnaire tenait un salon célèbre et conseillait son mari ministre, avant d'être exécutée en nov. 1793 ?",
+                options: ["Madame Roland", "Olympe de Gouges", "Marie-Antoinette", "Charlotte Corday"],
+                correct: 0,
+                explanation: "Madame Roland tenait un salon politique influent, conseillait son mari ministre de l'Intérieur et fut exécutée par les Montagnards en novembre 1793."
+            },
+            {
+                id: 'h1_5', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quelle femme revendique les droits politiques pour les femmes, contrairement à Madame Roland ?",
+                options: ["Olympe de Gouges", "Madame Roland", "Madame de Staël", "Louise Michel"],
+                correct: 0,
+                explanation: "Contrairement à Madame Roland qui accepte le refus des droits politiques aux femmes, Olympe de Gouges les revendique activement."
+            },
+            {
+                id: 'h1_6', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quand la République est-elle instaurée par la Convention nationale ?",
+                options: ["22 septembre 1792", "10 août 1792", "21 janvier 1793", "14 juillet 1790"],
+                correct: 0,
+                explanation: "La Convention nationale vote l'abolition de la monarchie et instaure la République le 22 septembre 1792."
+            },
+            {
+                id: 'h1_7', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quelle victoire militaire du 20 septembre 1792 éloigne provisoirement la menace étrangère ?",
+                options: ["Valmy", "Austerlitz", "Waterloo", "Jemappes"],
+                correct: 0,
+                explanation: "La victoire décisive de Valmy (20 septembre 1792) éloigne provisoirement la menace étrangère et galvanise les députés républicains."
+            },
+            {
+                id: 'h1_8', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quel est le nom de la période de répression menée par Robespierre et le Comité de salut public (1793-1794) ?",
+                options: ["La Terreur", "Le Directoire", "La Grande Peur", "Le Consulat"],
+                correct: 0,
+                explanation: "La Terreur est mise en place pour sauver la République des ennemis intérieurs et extérieurs, avec le Comité de salut public et la loi des suspects."
+            },
+            {
+                id: 'h1_9', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Par quel coup d'État Napoléon Bonaparte prend-il le pouvoir en novembre 1799 ?",
+                options: ["Le 18 brumaire", "Le 9 thermidor", "Le 10 août", "Le 4 août"],
+                correct: 0,
+                explanation: "Le coup d'État du 18 brumaire (novembre 1799) met fin au Directoire et installe le Consulat dirigé par Bonaparte."
+            },
+            {
+                id: 'h1_10', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "En quelle année le Code civil est-il promulgué ?",
+                options: ["1804", "1799", "1801", "1815"],
+                correct: 0,
+                explanation: "Promulgué en mars 1804, le Code civil unifie les lois françaises et garantit l'égalité devant la loi, le droit de propriété et la laïcité de l'État."
+            },
+            {
+                id: 'h1_11', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quel accord signé en 1801 avec le pape rétablit le catholicisme comme religion majoritaire tout en garantissant la liberté religieuse ?",
+                options: ["Le Concordat", "La Charte constitutionnelle", "Le traité de Vienne", "La Sainte-Alliance"],
+                correct: 0,
+                explanation: "Le Concordat de 1801 réconcilie la France et le pape après la confiscation des biens de l'Église pendant la Révolution."
+            },
+            {
+                id: 'h1_12', theme: 'H1', themeLabel: 'H1 • Révolution & Empire',
+                question: "Quelle défaite militaire entraîne la chute définitive de Napoléon en juin 1815 ?",
+                options: ["Waterloo", "Navarin", "Valmy", "Leipzig"],
+                correct: 0,
+                explanation: "La défaite écrasante de Waterloo en juin 1815 met fin aux Cent-Jours et entraîne la chute définitive de Napoléon."
+            },
+
+            // --- H2 : L'EUROPE ENTRE RESTAURATION ET RÉVOLUTIONS (1814-1848) ---
+            {
+                id: 'h2_1', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quel texte fondamental promulgué par Louis XVIII en 1814 instaure une monarchie constitutionnelle limitée ?",
+                options: ["La Charte constitutionnelle", "La DDHC", "Le Code civil", "Le protocole de Londres"],
+                correct: 0,
+                explanation: "La Charte constitutionnelle de 1814 est un compromis entre monarchie absolue et acquis de 1789 (bicamérisme, suffrage censitaire)."
+            },
+            {
+                id: 'h2_2', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quel ministre autrichien préside le Congrès de Vienne (sept. 1814 – juin 1815) ?",
+                options: ["Metternich", "Talleyrand", "Necker", "Ferdinand VII"],
+                correct: 0,
+                explanation: "Le ministre autrichien Metternich, résolument conservateur, préside le Congrès de Vienne pour restaurer l'ordre monarchique européen."
+            },
+            {
+                id: 'h2_3', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quel est le but des « États tampons » créés au Congrès de Vienne (Pays-Bas, Piémont-Sardaigne) ?",
+                options: [
+                    "Se protéger d'une nouvelle attaque française et limiter les ambitions territoriales",
+                    "Favoriser l'indépendance de la Pologne et de la Grèce",
+                    "Accorder le suffrage universel aux peuples européens",
+                    "Diffuser le Code civil napoléonien"
+                ],
+                correct: 0,
+                explanation: "Des États tampons comme le Royaume des Pays-Bas et le Piémont-Sardaigne sont renforcés aux frontières françaises pour contenir toute nouvelle agression."
+            },
+            {
+                id: 'h2_4', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quels trois pays signent la Sainte-Alliance en septembre 1815 ?",
+                options: [
+                    "La Russie, l'Autriche et la Prusse",
+                    "La France, l'Angleterre et l'Espagne",
+                    "La Russie, la Grande-Bretagne et la France",
+                    "L'Autriche, l'Italie et la Prusse"
+                ],
+                correct: 0,
+                explanation: "En septembre 1815, la Russie, l'Autriche et la Prusse signent la Sainte-Alliance pour réprimer toute insurrection libérale ou nationale."
+            },
+            {
+                id: 'h2_5', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quelle idéologie réclame plus de libertés politiques et individuelles ainsi qu'une constitution ?",
+                options: ["Le libéralisme", "Le nationalisme", "L'absolutisme", "La légitimité"],
+                correct: 0,
+                explanation: "Le libéralisme réclame plus de libertés politiques et individuelles ainsi qu'une constitution pour limiter le pouvoir royal."
+            },
+            {
+                id: 'h2_6', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quelle idéologie défend le droit des peuples à disposer d'eux-mêmes ?",
+                options: ["Le nationalisme", "Le libéralisme", "Le conservatisme", "Le suffrage censitaire"],
+                correct: 0,
+                explanation: "Le nationalisme défend le droit des peuples à disposer d'eux-mêmes et à former un État indépendant."
+            },
+            {
+                id: 'h2_7', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quelle société secrète italienne conteste l'absolutisme et l'influence autrichienne dans les années 1820 ?",
+                options: ["Les Carbonari", "La Filikí Etería", "Les Montagnards", "Les Girondins"],
+                correct: 0,
+                explanation: "Les Carbonari étaient des sociétés secrètes italiennes luttant contre l'absolutisme et l'occupation autrichienne."
+            },
+            {
+                id: 'h2_8', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quel général espagnol échoue à renverser Ferdinand VII en 1831 et est exécuté sur les plages de Malaga ?",
+                options: ["José María Torrijos", "Othon Ier", "Metternich", "Talleyrand"],
+                correct: 0,
+                explanation: "Le général José María Torrijos voulait rétablir la Constitution libérale de Cadix ; trahi, il est exécuté sans procès à Malaga en 1831."
+            },
+            {
+                id: 'h2_9', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quelle organisation secrète a préparé la révolte grecque contre l'Empire ottoman en 1821 ?",
+                options: ["La Filikí Etería", "Les Carbonari", "La Sainte-Alliance", "Le Comité de salut public"],
+                correct: 0,
+                explanation: "La Filikí Etería a préparé le soulèvement grec contre l'Empire ottoman qui débute le 25 mars 1821."
+            },
+            {
+                id: 'h2_10', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quelle bataille navale de 1827 marque le tournant décisif de la guerre d'indépendance grecque ?",
+                options: ["La bataille de Navarin", "La bataille de Waterloo", "Le massacre de Chios", "La bataille de Valmy"],
+                correct: 0,
+                explanation: "En 1827, à Navarin, la flotte alliée (France, Grande-Bretagne, Russie) détruit la flotte ottomane et égyptienne."
+            },
+            {
+                id: 'h2_11', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Quel accord de 1830 reconnaît officiellement l'indépendance de la Grèce ?",
+                options: ["Le protocole de Londres", "Le Congrès de Vienne", "La Charte de 1814", "Le Concordat"],
+                correct: 0,
+                explanation: "Le protocole de Londres (1830) reconnaît officiellement l'indépendance de la Grèce, première fissure majeure de l'ordre de Vienne."
+            },
+            {
+                id: 'h2_12', theme: 'H2', themeLabel: 'H2 • Restauration & Révolutions',
+                question: "Qui devient le premier roi de la Grèce indépendante en 1832 ?",
+                options: ["Othon Ier, prince bavarois", "Louis XVIII", "Ferdinand VII", "Metternich"],
+                correct: 0,
+                explanation: "En 1832, la Grèce devient une monarchie avec le prince bavarois Othon Ier comme premier roi."
+            }
+        ];
+
+        // ============================================================
+        // EFFETS SONORES (Web Audio API - aucun fichier externe)
+        // ============================================================
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type, duration, delay = 0, gainVal = 0.12) {
+            if (!soundEnabled) return;
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+            gain.gain.setValueAtTime(gainVal, ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + duration);
+        }
+
+        function playSoundCorrect() {
+            playTone(523.25, 'triangle', 0.12, 0);
+            playTone(659.25, 'triangle', 0.14, 0.08);
+            playTone(783.99, 'triangle', 0.25, 0.16);
+        }
+
+        function playSoundWrong() {
+            playTone(220, 'sawtooth', 0.18, 0, 0.09);
+            playTone(175, 'sawtooth', 0.28, 0.12, 0.09);
+        }
+
+        function playSoundTick() {
+            playTone(880, 'sine', 0.05, 0, 0.04);
+        }
+
+        function playSoundEnd() {
+            playTone(523.25, 'triangle', 0.18, 0);
+            playTone(659.25, 'triangle', 0.18, 0.14);
+            playTone(783.99, 'triangle', 0.18, 0.28);
+            playTone(1046.5, 'triangle', 0.45, 0.42);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundLabel').textContent = soundEnabled ? 'Son ON' : 'Son OFF';
+        }
+
+        // ============================================================
+        // ÉTAT DU JEU
+        // ============================================================
+        const TEAM_COLORS = [
+            { bg: 'bg-indigo-600/25', border: 'border-indigo-400', text: 'text-indigo-300', avatar: '🔵' },
+            { bg: 'bg-emerald-600/25', border: 'border-emerald-400', text: 'text-emerald-300', avatar: '🟢' },
+            { bg: 'bg-amber-600/25', border: 'border-amber-400', text: 'text-amber-300', avatar: '🟡' },
+            { bg: 'bg-rose-600/25', border: 'border-rose-400', text: 'text-rose-300', avatar: '🔴' }
+        ];
+
+        const state = {
+            mode: 'solo',         // 'solo' | 'team'
+            teamCount: 2,
+            theme: 'all',         // 'all' | 'G1' | 'H1' | 'H2'
+            duration: 600,        // secondes (10 min par défaut)
+            timeLeft: 600,
+            timerInterval: null,
+            autoAdvance: false,
+            autoAdvanceTimeout: null,
+            players: [],
+            activePlayerIndex: 0,
+            deck: [],
+            deckPointer: 0,
+            currentQuestion: null,
+            currentOptions: [],   // options mélangées { text, isCorrect }
+            questionStartTime: 0,
+            questionAnswered: false,
+            totalAsked: 0,
+            themeStats: {
+                G1: { asked: 0, correct: 0 },
+                H1: { asked: 0, correct: 0 },
+                H2: { asked: 0, correct: 0 }
+            },
+            errors: []
+        };
+
+        // ============================================================
+        // CONFIGURATION DE L'ÉCRAN D'ACCUEIL
+        // ============================================================
+        function setMode(mode) {
+            state.mode = mode;
+            const soloBtn = document.getElementById('modeSoloBtn');
+            const teamBtn = document.getElementById('modeTeamBtn');
+            const teamBox = document.getElementById('teamConfigBox');
+
+            if (mode === 'solo') {
+                soloBtn.className = 'mode-btn p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-600/25 text-left transition flex items-center gap-3';
+                teamBtn.className = 'mode-btn p-4 rounded-2xl border-2 border-slate-700 bg-slate-800/60 text-left transition flex items-center gap-3 hover:border-slate-500';
+                teamBox.classList.add('hidden');
+            } else {
+                teamBtn.className = 'mode-btn p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-600/25 text-left transition flex items-center gap-3';
+                soloBtn.className = 'mode-btn p-4 rounded-2xl border-2 border-slate-700 bg-slate-800/60 text-left transition flex items-center gap-3 hover:border-slate-500';
+                teamBox.classList.remove('hidden');
+                renderTeamInputs();
+            }
+        }
+
+        function setTeamCount(count) {
+            state.teamCount = count;
+            document.querySelectorAll('.team-count-btn').forEach(btn => {
+                const isSelected = Number(btn.dataset.count) === count;
+                btn.className = isSelected
+                    ? 'team-count-btn px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white'
+                    : 'team-count-btn px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+            });
+            renderTeamInputs();
+        }
+
+        function renderTeamInputs() {
+            const container = document.getElementById('teamNamesInputs');
+            const defaults = ['Équipe Alpha', 'Équipe Bêta', 'Équipe Gamma', 'Équipe Delta'];
+            const existing = Array.from(container.querySelectorAll('input')).map(i => i.value);
+            container.innerHTML = '';
+            for (let i = 0; i < state.teamCount; i++) {
+                const col = TEAM_COLORS[i];
+                const val = existing[i] || defaults[i];
+                container.innerHTML += `
+                    <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700 rounded-xl px-3 py-2">
+                        <span>${col.avatar}</span>
+                        <input type="text" maxlength="20" value="${val}" placeholder="${defaults[i]}"
+                            class="bg-transparent text-white text-sm font-semibold focus:outline-none w-full" />
+                    </div>
+                `;
+            }
+        }
+
+        function setTheme(theme) {
+            state.theme = theme;
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                const isSelected = btn.dataset.theme === theme;
+                btn.className = isSelected
+                    ? 'theme-btn p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-600/25 text-left transition flex items-center justify-between'
+                    : 'theme-btn p-3.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-left transition hover:border-slate-500';
+            });
+        }
+
+        function setDuration(seconds) {
+            state.duration = seconds;
+            document.querySelectorAll('.dur-btn').forEach(btn => {
+                const isSelected = Number(btn.dataset.dur) === seconds;
+                btn.className = isSelected
+                    ? 'dur-btn py-2.5 rounded-xl border-2 border-amber-500 bg-amber-500/20 text-amber-300 font-bold text-sm transition'
+                    : 'dur-btn py-2.5 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-slate-300 font-bold text-sm hover:border-slate-500 transition';
+            });
+        }
+
+        // ============================================================
+        // UTILITAIRES
+        // ============================================================
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        // ============================================================
+        // DÉMARRAGE & BOUCLE DE JEU
+        // ============================================================
+        function startGame() {
+            state.autoAdvance = document.getElementById('autoAdvanceToggle').checked;
+            state.timeLeft = state.duration;
+            state.activePlayerIndex = 0;
+            state.totalAsked = 0;
+            state.errors = [];
+            state.themeStats = {
+                G1: { asked: 0, correct: 0 },
+                H1: { asked: 0, correct: 0 },
+                H2: { asked: 0, correct: 0 }
+            };
+
+            // Initialisation des joueurs/équipes
+            if (state.mode === 'solo') {
+                state.players = [{
+                    name: 'Joueur',
+                    score: 0,
+                    streak: 0,
+                    bestStreak: 0,
+                    correctCount: 0,
+                    answeredCount: 0,
+                    joker5050: true,
+                    jokerSkip: true,
+                    color: TEAM_COLORS[0],
+                    avatar: '🧑‍🎓'
+                }];
+            } else {
+                const inputs = document.querySelectorAll('#teamNamesInputs input');
+                state.players = Array.from(inputs).map((input, idx) => ({
+                    name: input.value.trim() || `Équipe ${idx + 1}`,
+                    score: 0,
+                    streak: 0,
+                    bestStreak: 0,
+                    correctCount: 0,
+                    answeredCount: 0,
+                    joker5050: true,
+                    jokerSkip: true,
+                    color: TEAM_COLORS[idx],
+                    avatar: TEAM_COLORS[idx].avatar
+                }));
+            }
+
+            // Préparation du paquet de questions
+            const filtered = state.theme === 'all'
+                ? QUESTION_BANK
+                : QUESTION_BANK.filter(q => q.theme === state.theme);
+            state.deck = shuffle(filtered);
+            state.deckPointer = 0;
+
+            // Bascule d'écran
+            document.getElementById('homeScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('endGameHeaderBtn').classList.remove('hidden');
+
+            // Scoreboard équipe
+            const sb = document.getElementById('teamScoreboard');
+            if (state.mode === 'team') {
+                sb.classList.remove('hidden');
+                renderTeamScoreboard();
+            } else {
+                sb.classList.add('hidden');
+            }
+
+            // Lancement du chrono
+            updateTimerUI();
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                state.timeLeft--;
+                updateTimerUI();
+                if (state.timeLeft <= 10 && state.timeLeft > 0) {
+                    playSoundTick();
+                }
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    endGame();
+                }
+            }, 1000);
+
+            loadQuestion();
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timerDisplay');
+            const card = document.getElementById('timerCard');
+            display.textContent = formatTime(Math.max(0, state.timeLeft));
+
+            if (state.timeLeft <= 60) {
+                display.className = 'text-3xl font-black tracking-tight text-rose-400 tabular-nums animate-pulse-fast';
+                card.className = 'glass-card rounded-2xl p-3.5 flex items-center justify-center gap-3 border-2 border-rose-500/70 bg-rose-950/30';
+            } else if (state.timeLeft <= 120) {
+                display.className = 'text-3xl font-black tracking-tight text-orange-400 tabular-nums';
+                card.className = 'glass-card rounded-2xl p-3.5 flex items-center justify-center gap-3 border-2 border-orange-500/60';
+            } else {
+                display.className = 'text-3xl font-black tracking-tight text-amber-400 tabular-nums';
+                card.className = 'glass-card rounded-2xl p-3.5 flex items-center justify-center gap-3 border-2 border-amber-500/40';
+            }
+        }
+
+        function renderTeamScoreboard() {
+            const sb = document.getElementById('teamScoreboard');
+            sb.innerHTML = state.players.map((p, idx) => {
+                const isActive = idx === state.activePlayerIndex;
+                return `
+                    <div class="rounded-xl px-3 py-2 border transition ${isActive ? `${p.color.bg} ${p.color.border} shadow-lg` : 'bg-slate-900/60 border-slate-800 opacity-75'}">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-bold text-white truncate">${p.avatar} ${p.name}</span>
+                            ${p.streak >= 2 ? `<span class="text-[10px] font-black text-amber-300">🔥${p.streak}</span>` : ''}
+                        </div>
+                        <div class="text-lg font-black ${isActive ? 'text-white' : 'text-slate-300'} tabular-nums">${p.score} pts</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateActivePlayerHeader() {
+            const p = state.players[state.activePlayerIndex];
+            document.getElementById('activeAvatar').textContent = p.avatar;
+            document.getElementById('activePlayerName').textContent = p.name;
+            document.getElementById('turnLabel').textContent = state.mode === 'team' ? "C'est le tour de" : 'Score actuel';
+            document.getElementById('activeScoreDisplay').textContent = p.score;
+
+            const comboBadge = document.getElementById('comboBadge');
+            if (p.streak >= 3) {
+                const mult = p.streak >= 5 ? 3 : 2;
+                comboBadge.textContent = `🔥 x${mult}`;
+                comboBadge.classList.remove('hidden');
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+
+            // Jokers du joueur actif
+            document.getElementById('joker5050Btn').disabled = !p.joker5050 || state.questionAnswered;
+            document.getElementById('jokerSkipBtn').disabled = !p.jokerSkip || state.questionAnswered;
+
+            if (state.mode === 'team') renderTeamScoreboard();
+        }
+
+        function loadQuestion() {
+            if (state.autoAdvanceTimeout) {
+                clearTimeout(state.autoAdvanceTimeout);
+                state.autoAdvanceTimeout = null;
+            }
+
+            // Re-mélange intelligent si on a épuisé la banque sans répétition immédiate
+            if (state.deckPointer >= state.deck.length) {
+                const lastId = state.currentQuestion ? state.currentQuestion.id : null;
+                state.deck = shuffle(state.deck);
+                if (state.deck.length > 1 && state.deck[0].id === lastId) {
+                    const temp = state.deck[0];
+                    state.deck[0] = state.deck[1];
+                    state.deck[1] = temp;
+                }
+                state.deckPointer = 0;
+            }
+
+            state.currentQuestion = state.deck[state.deckPointer++];
+            state.totalAsked++;
+            state.questionAnswered = false;
+            state.questionStartTime = Date.now();
+
+            const q = state.currentQuestion;
+            document.getElementById('questionThemeBadge').textContent = q.themeLabel;
+            document.getElementById('questionCounter').textContent = `Question ${state.totalAsked}`;
+            document.getElementById('questionText').textContent = q.question;
+            document.getElementById('feedbackBox').classList.add('hidden');
+
+            // Mélange des 4 propositions
+            state.currentOptions = shuffle(q.options.map((text, idx) => ({
+                text,
+                isCorrect: idx === q.correct
+            })));
+
+            const letters = ['A', 'B', 'C', 'D'];
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = state.currentOptions.map((opt, i) => `
+                <button type="button" onclick="selectAnswer(${i})" data-opt-idx="${i}"
+                    class="option-btn w-full p-4 rounded-2xl border-2 border-slate-700/90 bg-slate-800/70 text-left flex items-start gap-3 text-white font-semibold text-sm sm:text-base">
+                    <span class="shrink-0 w-7 h-7 rounded-lg bg-slate-700/90 text-indigo-300 font-extrabold text-xs flex items-center justify-center mt-0.5">${letters[i]}</span>
+                    <span class="leading-snug">${opt.text}</span>
+                </button>
+            `).join('');
+
+            updateActivePlayerHeader();
+        }
+
+        function selectAnswer(optIndex) {
+            if (state.questionAnswered) return;
+            state.questionAnswered = true;
+
+            const player = state.players[state.activePlayerIndex];
+            const q = state.currentQuestion;
+            const chosen = state.currentOptions[optIndex];
+            const elapsedSec = (Date.now() - state.questionStartTime) / 1000;
+
+            player.answeredCount++;
+            state.themeStats[q.theme].asked++;
+
+            // Désactive les boutons et jokers
+            document.getElementById('joker5050Btn').disabled = true;
+            document.getElementById('jokerSkipBtn').disabled = true;
+
+            const buttons = document.querySelectorAll('#optionsContainer button');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (state.currentOptions[idx].isCorrect) {
+                    btn.className = 'w-full p-4 rounded-2xl border-2 border-emerald-400 bg-emerald-500/25 text-left flex items-start gap-3 text-emerald-100 font-bold text-sm sm:text-base shadow-lg';
+                } else if (idx === optIndex && !chosen.isCorrect) {
+                    btn.className = 'w-full p-4 rounded-2xl border-2 border-rose-400 bg-rose-500/25 text-left flex items-start gap-3 text-rose-100 font-bold text-sm sm:text-base';
+                } else {
+                    btn.classList.add('opacity-45');
+                }
+            });
+
+            const fbBox = document.getElementById('feedbackBox');
+            const fbTitle = document.getElementById('feedbackTitle');
+            const fbExp = document.getElementById('feedbackExplanation');
+
+            if (chosen.isCorrect) {
+                playSoundCorrect();
+                player.correctCount++;
+                player.streak++;
+                if (player.streak > player.bestStreak) player.bestStreak = player.streak;
+                state.themeStats[q.theme].correct++;
+
+                // Calcul des points : base 100 + bonus rapidité (max 50) + combo
+                const speedBonus = Math.max(0, Math.round(50 - elapsedSec * 2.5));
+                const multiplier = player.streak >= 5 ? 3 : (player.streak >= 3 ? 2 : 1);
+                const gained = (100 + speedBonus) * multiplier;
+                player.score += gained;
+
+                fbBox.className = 'rounded-2xl p-4 border border-emerald-500/50 bg-emerald-950/50 animate-fade-in-up';
+                fbTitle.className = 'font-extrabold text-base text-emerald-300 flex items-center gap-2';
+                fbTitle.innerHTML = `✅ Bonne réponse ! <span class="text-xs bg-emerald-500/25 px-2 py-0.5 rounded-full">+${gained} pts${multiplier > 1 ? ` (x${multiplier})` : ''}</span>`;
+            } else {
+                playSoundWrong();
+                player.streak = 0;
+
+                const correctOpt = state.currentOptions.find(o => o.isCorrect);
+                state.errors.push({
+                    themeLabel: q.themeLabel,
+                    question: q.question,
+                    correctAnswer: correctOpt.text,
+                    explanation: q.explanation,
+                    playerName: player.name
+                });
+
+                fbBox.className = 'rounded-2xl p-4 border border-rose-500/50 bg-rose-950/50 animate-fade-in-up';
+                fbTitle.className = 'font-extrabold text-base text-rose-300 flex items-center gap-2';
+                fbTitle.innerHTML = `❌ Raté ! La bonne réponse était surlignée en vert.`;
+            }
+
+            fbExp.textContent = q.explanation;
+            fbBox.classList.remove('hidden');
+
+            // Met à jour le score affiché
+            document.getElementById('activeScoreDisplay').textContent = player.score;
+            if (state.mode === 'team') renderTeamScoreboard();
+
+            if (state.autoAdvance) {
+                state.autoAdvanceTimeout = setTimeout(() => {
+                    nextQuestion();
+                }, 2600);
+            }
+        }
+
+        function nextQuestion() {
+            if (state.mode === 'team') {
+                state.activePlayerIndex = (state.activePlayerIndex + 1) % state.players.length;
+            }
+            loadQuestion();
+        }
+
+        // ============================================================
+        // JOKERS
+        // ============================================================
+        function useJoker5050() {
+            const p = state.players[state.activePlayerIndex];
+            if (!p.joker5050 || state.questionAnswered) return;
+            p.joker5050 = false;
+            document.getElementById('joker5050Btn').disabled = true;
+
+            const wrongIndices = state.currentOptions
+                .map((opt, idx) => (!opt.isCorrect ? idx : -1))
+                .filter(idx => idx !== -1);
+
+            const toEliminate = shuffle(wrongIndices).slice(0, 2);
+            toEliminate.forEach(idx => {
+                const btn = document.querySelector(`#optionsContainer button[data-opt-idx="${idx}"]`);
+                if (btn) {
+                    btn.disabled = true;
+                    btn.classList.add('opacity-20', 'line-through', 'pointer-events-none');
+                }
+            });
+        }
+
+        function useJokerSkip() {
+            const p = state.players[state.activePlayerIndex];
+            if (!p.jokerSkip || state.questionAnswered) return;
+            p.jokerSkip = false;
+            document.getElementById('jokerSkipBtn').disabled = true;
+            nextQuestion();
+        }
+
+        // ============================================================
+        // FIN DE PARTIE & RÉSULTATS
+        // ============================================================
+        function endGame() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+            if (state.autoAdvanceTimeout) {
+                clearTimeout(state.autoAdvanceTimeout);
+                state.autoAdvanceTimeout = null;
+            }
+            playSoundEnd();
+
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('endGameHeaderBtn').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+
+            const summary = document.getElementById('resultsSummaryCard');
+
+            if (state.mode === 'solo') {
+                const p = state.players[0];
+                const rate = p.answeredCount > 0 ? Math.round((p.correctCount / p.answeredCount) * 100) : 0;
+                document.getElementById('endSubtitle').textContent = `Session terminée en mode Individuel (${p.answeredCount} questions répondues).`;
+                summary.innerHTML = `
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                        <div class="bg-slate-900/60 border border-slate-700/80 rounded-2xl p-4">
+                            <div class="text-xs text-slate-400 font-bold uppercase mb-1">Score final</div>
+                            <div class="text-3xl font-black text-emerald-400">${p.score}</div>
+                        </div>
+                        <div class="bg-slate-900/60 border border-slate-700/80 rounded-2xl p-4">
+                            <div class="text-xs text-slate-400 font-bold uppercase mb-1">Réussite</div>
+                            <div class="text-3xl font-black text-indigo-400">${rate}%</div>
+                        </div>
+                        <div class="bg-slate-900/60 border border-slate-700/80 rounded-2xl p-4">
+                            <div class="text-xs text-slate-400 font-bold uppercase mb-1">Bonnes rép.</div>
+                            <div class="text-3xl font-black text-white">${p.correctCount}/${p.answeredCount}</div>
+                        </div>
+                        <div class="bg-slate-900/60 border border-slate-700/80 rounded-2xl p-4">
+                            <div class="text-xs text-slate-400 font-bold uppercase mb-1">Meilleure série</div>
+                            <div class="text-3xl font-black text-amber-400">🔥 ${p.bestStreak}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const sorted = [...state.players].sort((a, b) => b.score - a.score);
+                const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+                document.getElementById('endSubtitle').textContent = `Bravo à ${sorted[0].name} qui remporte la partie !`;
+                summary.innerHTML = `
+                    <div class="space-y-3">
+                        ${sorted.map((p, i) => {
+                            const rate = p.answeredCount > 0 ? Math.round((p.correctCount / p.answeredCount) * 100) : 0;
+                            return `
+                                <div class="flex items-center justify-between p-4 rounded-2xl border ${i === 0 ? 'bg-amber-500/15 border-amber-400/60' : 'bg-slate-900/60 border-slate-700/80'}">
+                                    <div class="flex items-center gap-3">
+                                        <span class="text-2xl">${medals[i] || '•'}</span>
+                                        <div>
+                                            <div class="font-extrabold text-white text-base">${p.avatar} ${p.name}</div>
+                                            <div class="text-xs text-slate-300">${p.correctCount}/${p.answeredCount} bonnes réponses (${rate}%) • Série max : ${p.bestStreak}</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-2xl font-black ${i === 0 ? 'text-amber-300' : 'text-emerald-400'} tabular-nums">${p.score} pts</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            // Détail par thème
+            const themes = [
+                { key: 'G1', label: 'G1 • Métropolisation', color: 'bg-sky-500' },
+                { key: 'H1', label: 'H1 • Révolution & Empire', color: 'bg-indigo-500' },
+                { key: 'H2', label: 'H2 • Restauration & Révolutions', color: 'bg-purple-500' }
+            ];
+            document.getElementById('themeBreakdownContainer').innerHTML = themes.map(t => {
+                const s = state.themeStats[t.key];
+                const pct = s.asked > 0 ? Math.round((s.correct / s.asked) * 100) : 0;
+                return `
+                    <div class="bg-slate-900/60 border border-slate-700/80 rounded-2xl p-4 space-y-2">
+                        <div class="text-xs font-bold text-slate-300">${t.label}</div>
+                        <div class="flex items-end justify-between">
+                            <span class="text-2xl font-black text-white">${s.asked > 0 ? pct + '%' : '—'}</span>
+                            <span class="text-xs text-slate-400">${s.correct}/${s.asked}</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div class="h-full ${t.color} rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Bilan des erreurs
+            const errSec = document.getElementById('errorsSection');
+            const errList = document.getElementById('errorsList');
+            if (state.errors.length > 0) {
+                errSec.classList.remove('hidden');
+                document.getElementById('errorsCount').textContent = state.errors.length;
+                errList.innerHTML = state.errors.map(e => `
+                    <div class="bg-slate-900/70 border border-rose-500/30 rounded-xl p-3.5 space-y-1">
+                        <div class="text-[11px] font-bold text-rose-300 uppercase">${e.themeLabel}${state.mode === 'team' ? ` • ${e.playerName}` : ''}</div>
+                        <div class="text-sm font-bold text-white">${e.question}</div>
+                        <div class="text-xs text-emerald-300 font-semibold">✅ Bonne réponse : ${e.correctAnswer}</div>
+                        <div class="text-xs text-slate-300">${e.explanation}</div>
+                    </div>
+                `).join('');
+            } else {
+                errSec.classList.add('hidden');
+            }
+        }
+
+        // ============================================================
+        // NAVIGATION / MODALE
+        // ============================================================
+        function confirmReturnHome() {
+            const inGame = !document.getElementById('gameScreen').classList.contains('hidden');
+            if (inGame) {
+                document.getElementById('confirmModal').classList.remove('hidden');
+            } else {
+                resetToHome();
+            }
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+        }
+
+        function forceReturnHome() {
+            closeConfirmModal();
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            if (state.autoAdvanceTimeout) clearTimeout(state.autoAdvanceTimeout);
+            resetToHome();
+        }
+
+        function resetToHome() {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('endGameHeaderBtn').classList.add('hidden');
+            document.getElementById('homeScreen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
