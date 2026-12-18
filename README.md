@@ -10,11 +10,15 @@ Les cookies chrono_sound et chrono_stats gardent le réglage du son et le choix 
 
 ### Statistiques du matériel
 
-**Accepter** autorise les statistiques du jeu et les catégories de matériel. Le jeu redemande un accord si le navigateur contient une ancienne valeur positive, car la version précédente enregistrait le même choix pour les deux boutons. **Refuser** coupe les prochains envois et conserve ce choix. Le détail de l’appareil reste consultable localement avant de choisir.
+**Vérifier et accepter** affiche le rapport. Seul le clic final sur **Accepter** envoie les catégories visibles et autorise les statistiques du jeu pendant 180 jours. Les anciens accords sont ignorés, car le bouton de refus enregistrait un accord. **Refuser** bloque les envois suivants. Fermer la fiche sans confirmer conserve le choix précédent.
 
-Ouvrez **Mon appareil** en bas de page pour consulter les informations que le navigateur rend disponibles, même après un refus. Le rapport affiche les catégories envoyées en cas d’accord, puis les détails locaux de l’affichage, des graphismes, des commandes, du navigateur, des formats multimédias, de la connexion et de la batterie. Certaines valeurs sont estimées ou indisponibles. Cette fenêtre isolée ne transmet pas les mesures détaillées à Cloudflare et ne modifie pas le choix du joueur.
+**Mon appareil** ouvre une fiche locale en lecture seule. L’ouvrir ne transmet aucune statistique. Des lignes peuvent rester indisponibles selon le navigateur.
 
-Chaque visite acceptée ajoute au plus une unité par catégorie disponible. Le Worker conserve des totaux séparés par jour UTC pendant 30 jours. Les mesures brutes, le modèle de carte graphique et les informations de compte restent exclus des compteurs. Plusieurs visites du même appareil comptent plusieurs fois.
+Le compteur `device` correspond à un rapport accepté. Une nouvelle visite avec un accord enregistré incrémente `visit` sans renvoyer le rapport. Chaque ligne disponible contribue à une catégorie quotidienne. Les totaux sont conservés 30 jours en UTC. Ils ne permettent pas de relier les résultats à une équipe.
+
+- Les sept premières lignes utilisent les catégories du tableau ci-dessous.
+- Pour les fonctions et les formats multimédias, `yes` et `no` indiquent la prise en charge annoncée.
+- Pour les autres mesures, `reported` signifie qu’une valeur existe et `missing` qu’elle manque. Les valeurs précises, le nom de la carte graphique, le niveau de batterie et le débit restent sur l’appareil.
 
 | Compteur | Catégories |
 | --- | --- |
@@ -25,6 +29,10 @@ Chaque visite acceptée ajoute au plus une unité par catégorie disponible. Le 
 | `hw_touch` | Écran tactile, `yes` ou `no` |
 | `hw_gl` | WebGL disponible, `v1`, `v2` ou `off` |
 | `hw_webgpu` | Présence de l’API WebGPU, `yes` ou `no` |
+
+## Mise en ligne
+
+La page et le Worker utilisent les routes `/v4/event/`. Publier le Worker avant le site désactive les anciennes routes de statistiques. Les salons en ligne conservent leurs URL. Le fichier `device-counters.js` définit les catégories acceptées par les deux composants.
 
 ## Développement
 

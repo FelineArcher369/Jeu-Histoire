@@ -113,14 +113,14 @@
             <div class="flex-1 min-w-[230px]">
                 <h2 id="cookieTitle" class="text-sm font-bold text-indigo-200">Cookies et statistiques</h2>
                 <p class="text-xs text-slate-300 leading-relaxed">Deux cookies mémorisent votre choix et le son pendant 180 jours.
-                    Si vous acceptez, nous comptons les visites et les parties par mode. Nous comptons aussi, par catégorie,
-                    les processeurs logiques, la mémoire, l’écran, le tactile et les capacités graphiques.
+                    Après votre accord, nous comptons les visites et les parties par mode. Vous pouvez aussi vérifier les catégories
+                    de matériel, les fonctions disponibles et les mesures que votre navigateur fournit avant de les partager une fois.
                     Cloudflare conserve les totaux quotidiens pendant 30 jours. Vous pouvez jouer sans accepter.</p>
                 <button type="button" id="inspectDevice" class="mt-2 text-xs font-bold text-indigo-200 underline underline-offset-4">Voir les données de cet appareil et les catégories partagées</button>
             </div>
             <div class="flex gap-2">
                 <button id="declineStats" class="rounded-xl px-4 py-2 text-sm font-bold border border-indigo-400/50 bg-slate-800 hover:bg-indigo-700">Refuser</button>
-                <button id="acceptStats" class="rounded-xl px-4 py-2 text-sm font-bold border border-indigo-400/50 bg-slate-800 hover:bg-indigo-700">Accepter</button>
+                <button id="acceptStats" class="rounded-xl px-4 py-2 text-sm font-bold border border-indigo-400/50 bg-slate-800 hover:bg-indigo-700">Vérifier et accepter</button>
             </div>
         </div>
     </aside>
@@ -443,8 +443,8 @@
     </div>
 
     <script src="./quiz.js"></script>
-    <script src="./hardware.js?v=3"></script>
-    <script src="./privacy.js?v=3"></script>
+    <script src="./device-counters.js?v=4"></script>
+    <script src="./privacy.js?v=4"></script>
     <script>
         // ============================================================
         // EFFETS SONORES (Web Audio API - aucun fichier externe)

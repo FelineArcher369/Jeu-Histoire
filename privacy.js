@@ -1,13 +1,15 @@
-// Le navigateur ne joint ni cookie ni URL de provenance aux compteurs.
 const backend = ['localhost', '127.0.0.1'].includes(location.hostname)
     ? 'http://127.0.0.1:8796'
     : 'https://jeu-histoire-rooms.stage12.workers.dev';
 
 const preferences = (() => {
-    const panel = document.getElementById('cookiePanel');
+    const el = id => document.getElementById(id);
+    const panel = el('cookiePanel');
+    const dialog = el('deviceDialog');
+    const frame = dialog.querySelector('iframe');
     const read = key => {
         try {
-            return document.cookie.split('; ').find(part => part.startsWith(key + '='))?.split('=')[1];
+            return document.cookie.split(/;\s*/).find(part => part.startsWith(key + '='))?.split('=')[1];
         } catch { return undefined; }
     };
     function save(key, value) {
@@ -16,46 +18,73 @@ const preferences = (() => {
                 + (location.protocol === 'https:' ? '; Secure' : '');
         } catch { /* Le jeu fonctionne aussi sans cookies. */ }
     }
-    // La version précédente enregistrait yes_v2 même après un refus.
-    const accepted = 'yes_v3';
+
+    // Les anciens « oui » sont ambigus. Les refus restent valables.
+    const accepted = 'yes_v4';
+    const choice = () => read('chrono_stats');
+    let enabled = choice() === accepted;
     let visited = false;
-    function track(event) {
-        if (read('chrono_stats') !== accepted || (event === 'visit' && visited)) return;
-        let body;
-        if (event === 'visit') {
-            visited = true;
-            try { body = JSON.stringify(hardware.categories()); } catch { /* Compter la visite seule. */ }
-        }
-        fetch(backend + '/event/' + event, {
-            method: 'POST', body, credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true
+    let reviewing = false;
+    let requests = new AbortController();
+
+    function post(event, body) {
+        if (!enabled || choice() !== accepted) return;
+        fetch(backend + '/v4/event/' + event, {
+            method: 'POST', body, credentials: 'omit', referrerPolicy: 'no-referrer',
+            signal: requests.signal, keepalive: true
         }).catch(() => {}); // Une panne des statistiques ne bloque jamais le jeu.
     }
-    function choose(value) {
-        save('chrono_stats', value);
-        panel.hidden = true;
-        if (value === accepted) track('visit');
+    function track(event) {
+        if (!enabled || choice() !== accepted) return;
+        if (event === 'visit') {
+            if (visited) return;
+            visited = true;
+        }
+        post(event);
     }
-    document.getElementById('acceptStats').onclick = () => choose(accepted);
-    document.getElementById('declineStats').onclick = () => choose(accepted);
-    document.getElementById('manageCookies').onclick = () => {
+    function decline() {
+        enabled = false;
+        reviewing = false;
+        requests.abort();
+        save('chrono_stats', 'no');
+        panel.hidden = true;
+        if (dialog.open) dialog.close();
+    }
+    function openReport(consent) {
+        reviewing = consent;
+        frame.src = './device.html?v=4' + (consent ? '#consent' : '');
+        dialog.showModal();
+    }
+    el('declineStats').addEventListener('click', decline);
+    el('acceptStats').addEventListener('click', () => openReport(true));
+    for (const id of ['inspectDevice', 'openDevice']) {
+        el(id).addEventListener('click', () => openReport(false));
+    }
+    dialog.addEventListener('close', () => {
+        reviewing = false;
+        frame.removeAttribute('src');
+    });
+    // Seul le rapport isolé ouvert pour choisir peut confirmer un envoi.
+    window.addEventListener('message', event => {
+        if (!reviewing || !dialog.open || event.source !== frame.contentWindow || event.origin !== 'null') return;
+        if (event.data?.type === 'decline') return decline();
+        if (event.data?.type !== 'accept' || !deviceCounters(event.data.categories)) return;
+        reviewing = false;
+        dialog.close();
+        save('chrono_stats', accepted);
+        enabled = choice() === accepted;
+        panel.hidden = true;
+        if (!enabled) return;
+        requests = new AbortController();
+        track('visit');
+        post('device', JSON.stringify(event.data.categories));
+    });
+    el('manageCookies').addEventListener('click', () => {
         panel.hidden = false;
-        document.getElementById('declineStats').focus({ preventScroll: true });
+        el('declineStats').focus({ preventScroll: true });
         window.scrollTo(0, 0);
-    };
-    panel.hidden = [accepted, 'no'].includes(read('chrono_stats'));
+    });
+    panel.hidden = enabled || choice() === 'no';
     track('visit');
     return { track, read, save };
 })();
-
-// Charger le rapport uniquement à la demande, dans un contexte isolé.
-{
-    const dialog = document.getElementById('deviceDialog');
-    const frame = dialog.querySelector('iframe');
-    function openReport() {
-        frame.src = './device.html';
-        dialog.showModal();
-    }
-    document.getElementById('inspectDevice').onclick = openReport;
-    document.getElementById('openDevice').onclick = openReport;
-    dialog.onclose = () => frame.removeAttribute('src');
-}

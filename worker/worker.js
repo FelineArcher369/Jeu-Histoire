@@ -8,7 +8,7 @@ const sites = new Set([
     'https://jeu-histoire-git-main-baptistes-projects-b9a4eca5.vercel.app'
 ]);
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const events = /^(visit|(start|finish)_(solo|team|online))$/;
+const events = /^(visit|device|(start|finish)_(solo|team|online))$/;
 
 export default {
     async fetch(request, env) {
@@ -26,23 +26,22 @@ export default {
         if (!sites.has(origin) && !(local && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin))) {
             return new Response('Forbidden', { status: 403 });
         }
-        const metric = url.pathname.match(/^\/event\/([a-z_]+)$/);
+        const metric = url.pathname.match(/^\/v4\/event\/([a-z_]+)$/);
         if (metric && events.test(metric[1]) && request.method === 'POST') {
             let categories;
-            // Les versions précédentes envoient une visite sans corps de requête.
-            if (metric[1] === 'visit' && request.body) {
-                const data = new Uint8Array(256);
+            // Le rapport est distinct des visites. Les anciennes routes restent fermées.
+            if (metric[1] === 'device') {
+                if (!request.body) return new Response(null, { status: 400 });
+                const data = new Uint8Array(1536);
                 let size = 0;
                 for await (const chunk of request.body) {
                     if (size + chunk.byteLength > data.length) return new Response(null, { status: 413 });
                     data.set(chunk, size);
                     size += chunk.byteLength;
                 }
-                if (size) {
-                    try { categories = JSON.parse(new TextDecoder().decode(data.subarray(0, size))); }
-                    catch { return new Response(null, { status: 400 }); }
-                    if (!hardwareCounters(categories)) return new Response(null, { status: 400 });
-                }
+                try { categories = JSON.parse(new TextDecoder().decode(data.subarray(0, size))); }
+                catch { return new Response(null, { status: 400 }); }
+                if (!hardwareCounters(categories)) return new Response(null, { status: 400 });
             }
             await env.METRICS.getByName('daily').count(metric[1], categories);
             return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } });
@@ -167,7 +166,7 @@ export class Metrics extends DurableObject {
     }
     count(event, categories) {
         if (!events.test(event)) return;
-        const counters = event === 'visit' && categories ? hardwareCounters(categories) : [];
+        const counters = event === 'device' ? hardwareCounters(categories) : [];
         if (!counters) return;
         this.ctx.storage.transactionSync(() => {
             for (const key of [event, ...counters]) {

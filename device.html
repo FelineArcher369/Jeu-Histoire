@@ -19,30 +19,36 @@
         td, th { padding: .55rem .4rem; text-align: left; font-size: .84rem; border-bottom: 1px solid #334155; vertical-align: top; overflow-wrap: anywhere }
         th { color: #cbd5e1; background: #1e293b }
         td:last-child { color: #a7f3d0; font-weight: 600 }
-        dl { margin: 0; display: grid; grid-template-columns: 1fr 1.2fr }
-        dt, dd { margin: 0; padding: .45rem .4rem; font-size: .85rem; border-bottom: 1px solid #334155; overflow-wrap: anywhere }
-        dt { color: #cbd5e1 }
-        dd { text-align: right }
+        #actions { position: sticky; bottom: 0; display: flex; gap: .75rem; padding: .6rem 0; background: #0f172a }
+        #actions[hidden] { display: none }
+        #actions button { flex: 1; margin: 0; font-weight: 700 }
+        button:disabled { opacity: .5 }
+        button:hover { background: #3730a3 }
         button { cursor: pointer; font: inherit; border: 1px solid #64748b; border-radius: .6rem; padding: .5rem .9rem; color: #e0e7ff; background: #1e293b; margin-top: 1rem }
-        @media (max-width: 440px) { body { padding: .7rem } td, th, dt, dd { padding: .45rem .25rem; font-size: .76rem } }
+        @media (max-width: 440px) { body { padding: .7rem } td, th { padding: .45rem .25rem; font-size: .76rem } }
     </style>
-    <script src="./hardware.js?v=3" defer></script>
-    <script src="./device.js" defer></script>
+    <script src="./device-counters.js?v=4" defer></script>
+    <script src="./hardware.js?v=4" defer></script>
+    <script src="./device.js?v=4" defer></script>
 </head>
 <body>
     <main>
         <h1>Aperçu sur cet appareil</h1>
         <p>Ouvrir cette fiche ne change pas votre choix. Le navigateur peut masquer ou arrondir certaines valeurs.</p>
         <h2>Statistiques facultatives</h2>
-        <p>Si vous acceptez, le jeu envoie uniquement les catégories de la dernière colonne lors de la visite. Un tiret indique une valeur absente.</p>
+        <p>Accepter autorise les statistiques de visites et de parties pendant 180 jours et envoie une seule fois les catégories de la dernière colonne. Cloudflare conserve les totaux pendant 30 jours. Un tiret indique une ligne ignorée.</p>
         <table>
             <thead><tr><th>Mesure</th><th>Valeur locale</th><th>Catégorie</th></tr></thead>
             <tbody id="categories"></tbody>
         </table>
-        <h2>Sur cet appareil uniquement</h2>
-        <p>Ces informations supplémentaires restent dans cette fenêtre, même si vous acceptez les statistiques.</p>
+        <h2>Fonctions et disponibilité des mesures</h2>
+        <p>Pour les fonctions, nous comptons la prise en charge. Pour les autres mesures, « Disponible » indique uniquement que le navigateur donne une valeur. La valeur détaillée reste sur cet appareil.</p>
         <div id="details"></div>
         <button type="button" id="refresh">Actualiser les valeurs</button>
+        <div id="actions" hidden>
+            <button id="deny" type="button">Refuser</button>
+            <button id="confirm" type="button" disabled>Accepter</button>
+        </div>
     </main>
 </body>
 </html>

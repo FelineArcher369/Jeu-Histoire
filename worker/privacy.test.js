@@ -2,29 +2,41 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { hardwareCounters } from './hardware-counters.js';
 
 const source = readFileSync(new URL('../privacy.js', import.meta.url), 'utf8');
-
 function load(cookie) {
     const nodes = new Map();
     const calls = [];
+    const frame = { contentWindow: {}, removeAttribute() {} };
+    const window = new EventTarget();
     const document = {
         cookie: 'chrono_stats=' + cookie,
         getElementById(id) {
-            if (!nodes.has(id)) nodes.set(id, { querySelector: () => ({}) });
+            if (!nodes.has(id)) nodes.set(id, Object.assign(new EventTarget(), {
+                querySelector: () => frame,
+                showModal() { this.open = true; },
+                close() { this.open = false; this.dispatchEvent(new Event('close')); }
+            }));
             return nodes.get(id);
         }
     };
     const preferences = runInNewContext(source + '\npreferences', {
-        document, location: new URL('https://example.test/'),
-        hardware: { categories() { calls.push('categories'); return {}; } },
+        document, window, AbortController, location: new URL('https://example.test/'),
+        deviceCounters: hardwareCounters,
         fetch: async url => { calls.push(url.split('/').pop()); }
     });
-    return { document, calls, preferences, click: id => document.getElementById(id).onclick() };
+    function message(data, source = frame.contentWindow) {
+        window.dispatchEvent(Object.assign(new Event('message'), { source, data, origin: 'null' }));
+    }
+    return { document, calls, preferences, message,
+        click: id => document.getElementById(id).dispatchEvent(new Event('click')) };
 }
 
-test('legacy acceptance cannot enable analytics and refusing never reads hardware', () => {
-    for (const cookie of ['', 'yes', 'yes_v2']) {
+const confirmation = { type: 'accept', categories: { cpu: 'mid', latency: 'reported' } };
+
+test('old approvals and the refusal button never enable tracking', () => {
+    for (const cookie of ['', 'yes', 'yes_v2', 'yes_v3']) {
         const { document, calls, preferences, click } = load(cookie);
         assert.equal(document.getElementById('cookiePanel').hidden, false);
         click('declineStats');
@@ -34,13 +46,32 @@ test('legacy acceptance cannot enable analytics and refusing never reads hardwar
     }
 });
 
-test('refusal survives reload and withdrawal stops new events', () => {
-    const { document, calls, preferences, click } = load('no');
-    assert.equal(document.getElementById('cookiePanel').hidden, true);
-    assert.deepEqual(calls, []);
+test('preview, unrelated messages, invalid readings and refusal cannot submit a report', () => {
+    const { click, calls, message } = load('no');
+    click('openDevice');
+    message(confirmation);
     click('acceptStats');
+    message(confirmation, {});
+    message({ type: 'accept', categories: { battery: 75 } });
+    message({ type: 'decline' });
+    message(confirmation);
+    assert.deepEqual(calls, []);
+});
+
+test('review requires confirmation, withdrawal prevents subsequent events', () => {
+    const { document, calls, preferences, click, message } = load('no');
+    assert.equal(document.getElementById('cookiePanel').hidden, true);
+    click('acceptStats');
+    assert.deepEqual(calls, []);
+    message(confirmation);
+    message(confirmation);
     preferences.track('start_team');
     click('declineStats');
     preferences.track('finish_team');
-    assert.deepEqual(calls, ['categories', 'visit', 'start_team']);
+    assert.deepEqual(calls, ['visit', 'device', 'start_team']);
+});
+
+test('stored consent counts a visit without resending the report', () => {
+    const { calls } = load('yes_v4');
+    assert.deepEqual(calls, ['visit']);
 });

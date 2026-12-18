@@ -4,15 +4,15 @@ const hardware = (() => {
     function read(get) {
         try { return get() ?? null; } catch { return null; }
     }
-    function graphics(preview) {
+    function graphics() {
         const canvas = document.createElement('canvas');
         const gl2 = canvas.getContext('webgl2');
         const gl = gl2 || canvas.getContext('webgl');
         if (!gl) return { kind: 'off' };
         const info = {
             kind: gl2 ? 'v2' : 'v1',
-            texture: preview && read(() => gl.getParameter(gl.MAX_TEXTURE_SIZE)),
-            viewport: preview && read(() => gl.getParameter(gl.MAX_VIEWPORT_DIMS).join(' × '))
+            texture: read(() => gl.getParameter(gl.MAX_TEXTURE_SIZE)),
+            viewport: read(() => gl.getParameter(gl.MAX_VIEWPORT_DIMS).join(' × '))
         };
         gl.getExtension('WEBGL_lose_context')?.loseContext();
         return info;
@@ -26,12 +26,12 @@ const hardware = (() => {
         gl: { v2: 'WebGL 2', v1: 'WebGL 1', off: 'Indisponible' },
         webgpu: { yes: 'API présente', no: 'API absente' }
     };
-    function inspect(preview = false) {
+    function inspect() {
         const counts = {};
         const rows = [];
         function add(title, detail, name, bucket) {
             if (bucket) counts[name] = bucket;
-            if (preview) rows.push([title, detail ?? 'Indisponible', name ? (bucket ? groups[name][bucket] : '—') : null]);
+            rows.push([title, detail ?? 'Indisponible', name ? (bucket ? groups[name][bucket] : '—') : null]);
         }
         const cpu = read(() => navigator.hardwareConcurrency);
         const ram = read(() => navigator.deviceMemory);
@@ -39,7 +39,7 @@ const hardware = (() => {
         const longest = Math.max(width, height);
         const density = read(() => window.devicePixelRatio);
         const touch = read(() => navigator.maxTouchPoints);
-        const gl = read(() => graphics(preview));
+        const gl = read(graphics);
         const gpu = read(() => !!navigator.gpu);
         add('Processeurs logiques', cpu, 'cpu', cpu && (cpu <= 4 ? 'small' : cpu <= 8 ? 'mid' : 'large'));
         add('Mémoire estimée', ram && ram + ' Gio', 'ram', ram && (ram <= 2 ? 'small' : ram <= 4 ? 'mid' : 'large'));
@@ -49,16 +49,7 @@ const hardware = (() => {
         add('Points tactiles', touch, 'touch', touch == null ? null : touch ? 'yes' : 'no');
         add('Graphismes 3D', gl && groups.gl[gl.kind], 'gl', gl?.kind);
         add('WebGPU', gpu == null ? null : gpu ? 'Oui' : 'Non', 'webgpu', gpu == null ? null : gpu ? 'yes' : 'no');
-        if (preview) {
-            const bits = read(() => screen.colorDepth);
-            add('Profondeur de couleur', bits && bits + ' bits');
-            add('Texture max. WebGL', gl?.texture && gl.texture + ' px');
-            add('Zone max. WebGL', gl?.viewport);
-        }
-        return { counts, rows };
+        return { counts, rows, gl };
     }
-    return {
-        categories: () => inspect().counts,
-        preview: () => inspect(true).rows
-    };
+    return { inspect };
 })();
