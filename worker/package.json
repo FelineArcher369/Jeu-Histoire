@@ -1,0 +1,14 @@
+{
+  "name": "jeu-histoire-rooms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8796",
+    "deploy": "wrangler deploy",
+    "test": "node --test game.test.js",
+    "stats": "node stats.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}
